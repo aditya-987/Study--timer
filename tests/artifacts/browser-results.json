@@ -1,0 +1,143 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "protocol": "file:",
+  "results": [
+    {
+      "name": "Offline file application loads with no script errors or external requests",
+      "passed": true
+    },
+    {
+      "name": "Create subjects through the actual dialog",
+      "passed": true
+    },
+    {
+      "name": "Start, navigate, break, switch and end without gaps or duplicate records",
+      "passed": true
+    },
+    {
+      "name": "Refresh recovers active timestamps; ownership requires explicit takeover",
+      "passed": true
+    },
+    {
+      "name": "Manual creation, split, forgotten break, merge, undo and overlap rejection",
+      "passed": true
+    },
+    {
+      "name": "Import original backup preview and merge twice without duplicates",
+      "passed": true
+    },
+    {
+      "name": "Monthly heatmap navigates to the correct daily timeline",
+      "passed": true
+    },
+    {
+      "name": "Configurable shortcuts ignore typing; settings and themes work",
+      "passed": true
+    },
+    {
+      "name": "Two tabs synchronize and prevent independent timer control",
+      "passed": true
+    },
+    {
+      "name": "Desktop and narrow layouts, all charts and settings have no overflow",
+      "passed": true
+    },
+    {
+      "name": "Focus view and every settings category fit narrow windows",
+      "passed": true
+    },
+    {
+      "name": "Real pointer click, drag, resize and empty-space creation",
+      "passed": true
+    },
+    {
+      "name": "Conversion, archiving and undo retain history and metadata",
+      "passed": true
+    },
+    {
+      "name": "Final breaks can be saved or discarded explicitly",
+      "passed": true
+    },
+    {
+      "name": "Timer ticks write neither history nor active state and targets do not stop it",
+      "passed": true
+    },
+    {
+      "name": "Actual JSON and CSV downloads; manual backup success requires confirmation",
+      "passed": true
+    },
+    {
+      "name": "Linked backup logic: serialized writes, latest revision, external changes and failures (mock handle)",
+      "passed": true
+    },
+    {
+      "name": "Four-page navigation and calendar preserve selection while browsing months",
+      "passed": true
+    },
+    {
+      "name": "Period drill-down restores range, filters and visualization; page filters are independent",
+      "passed": true
+    },
+    {
+      "name": "Searchable subject picker, clear/all, archived subjects and group intersection",
+      "passed": true
+    },
+    {
+      "name": "Weekly grid, daily strips, session drill-down and large-range pagination",
+      "passed": true
+    },
+    {
+      "name": "Changing dates within Activity Day preserves window scroll",
+      "passed": true
+    },
+    {
+      "name": "Full day fits at 0.5× and timeline arrows share the selected day",
+      "passed": true
+    },
+    {
+      "name": "Session history search and topics scope the grouped history; export inherits page context",
+      "passed": true
+    },
+    {
+      "name": "Single-day period uses its selected date; midnight/5 AM sessions are clipped in grid and strips",
+      "passed": true
+    },
+    {
+      "name": "Active study and break timers survive all page navigation; summary ticks do not rebuild charts",
+      "passed": true
+    },
+    {
+      "name": "Patterns display modes and Progress comparisons, goals and trend drill-down render",
+      "passed": true
+    },
+    {
+      "name": "All analytics modes fit desktop and narrow screens in both themes",
+      "passed": true
+    },
+    {
+      "name": "10000 performance",
+      "passed": true,
+      "count": 10000,
+      "analysisMs": 34.299999952316284,
+      "renderMs": 32.10000002384186,
+      "total": 14400000
+    },
+    {
+      "name": "50000 performance",
+      "passed": true,
+      "count": 50000,
+      "analysisMs": 233.70000004768372,
+      "renderMs": 131,
+      "total": 72000000
+    },
+    {
+      "name": "10,000 and 50,000-record analytics, rendering and actual quota failure",
+      "passed": true
+    },
+    {
+      "name": "No uncaught browser exceptions",
+      "passed": true,
+      "errors": []
+    }
+  ]
+}

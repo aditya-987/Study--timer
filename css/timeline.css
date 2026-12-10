@@ -1,0 +1,241 @@
+.timeline-toolbar {
+  margin-bottom: 20px;
+  display: flex;
+  gap: 10px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.timeline-toolbar label {
+  min-width: 100px;
+}
+.timeline-toolbar .search {
+  flex: 1;
+  min-width: 170px;
+}
+.timeline-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 24px;
+  align-items: start;
+}
+.timeline-scroll {
+  max-height: 740px;
+  overflow: auto;
+  padding: 20px 18px 30px 72px;
+  position: relative;
+}
+.time-track {
+  position: relative;
+  min-height: 400px;
+  touch-action: none;
+  background: var(--surface);
+}
+.time-tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+.time-tick span {
+  position: absolute;
+  right: calc(100% + 14px);
+  top: -8px;
+  font-size: 10px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.time-block {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--subject);
+  background: color-mix(in srgb, var(--subject) 13%, var(--surface));
+  overflow: hidden;
+  text-align: left;
+  min-height: 0;
+  cursor: grab;
+  user-select: none;
+  z-index: 2;
+  transition: none;
+}
+.time-block:active {
+  transform: none;
+}
+.time-block:hover {
+  z-index: 5;
+  filter: brightness(0.98);
+}
+.time-block strong {
+  font-size: 12px;
+  display: block;
+}
+.time-block small {
+  font-size: 10px;
+  display: block;
+  margin-top: 4px;
+}
+.time-block.break {
+  background: var(--soft);
+  border-left-style: dashed;
+}
+.time-block.active {
+  border-style: dashed;
+  cursor: default;
+}
+.resize-handle {
+  position: absolute;
+  height: 7px;
+  left: 0;
+  right: 0;
+  cursor: ns-resize;
+  background: transparent;
+  z-index: 6;
+}
+.resize-handle.top {
+  top: 0;
+}
+.resize-handle.bottom {
+  bottom: 0;
+}
+.time-block:hover .resize-handle {
+  background: color-mix(in srgb, var(--subject) 25%, transparent);
+}
+.time-gap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  padding: 2px;
+  min-height: 0;
+  overflow: hidden;
+  z-index: 1;
+}
+.now-line {
+  position: absolute;
+  left: -6px;
+  right: 0;
+  border-top: 2px solid var(--danger);
+  z-index: 8;
+  pointer-events: none;
+}
+.now-line:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  position: absolute;
+  left: 0;
+  top: -4px;
+  background: var(--danger);
+}
+.now-line span {
+  position: absolute;
+  right: 0;
+  top: -18px;
+  color: var(--danger);
+  font-size: 10px;
+  background: var(--surface);
+}
+.timeline-ledger {
+  max-height: 800px;
+  overflow: auto;
+}
+.ledger-entry {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  background: transparent;
+  line-height: 1.6;
+}
+.ledger-entry strong {
+  font-size: 12px;
+}
+.ledger-entry small {
+  font-size: 11px;
+}
+.ledger-entry .entry-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+  margin-right: 8px;
+  background: var(--subject);
+}
+.drag-preview {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  background: var(--accent-soft);
+  border: 2px dashed var(--accent);
+  pointer-events: none;
+  z-index: 9;
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 11px;
+}
+.week-timeline {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(130px, 1fr));
+  gap: 10px;
+  overflow: auto;
+}
+.week-day {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+}
+.week-day .ledger-entry {
+  padding: 10px 0;
+}
+.history-results {
+  margin-top: 24px;
+}
+.history-results .ledger-entry {
+  padding: 12px;
+}
+.timeline-help {
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.time-track {
+  min-height: 0;
+}
+@media (max-width: 1000px) {
+  .timeline-layout {
+    grid-template-columns: 1fr;
+  }
+  .timeline-ledger {
+    max-height: 350px;
+  }
+  .timeline-scroll {
+    max-height: 600px;
+  }
+}
+@media (max-width: 600px) {
+  .timeline-toolbar {
+    gap: 8px;
+  }
+  .timeline-toolbar label {
+    flex: 1;
+  }
+  .timeline-scroll {
+    padding-left: 60px;
+    padding-right: 6px;
+  }
+  .time-block {
+    left: 6px;
+    right: 2px;
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "checks": [
+    "Full Chrome process restart preserves active ID, timestamp, topic and note",
+    "Explicit takeover saves the recovered record once",
+    "Second restart does not resurrect the finalized timer",
+    "Activity, Patterns and Progress retain independent contexts across a full Chrome restart"
+  ]
+}

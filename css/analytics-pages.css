@@ -1,0 +1,168 @@
+/* Shared warm dashboard surfaces; the timer and Overview keep their original layout. */
+.analytics-page { --section-gap: 20px; }
+#main:has(.analytics-page) { padding-top: 26px; }
+.analytics-page .eyebrow { display: none; }
+.analytics-page h1 { font-size: 30px; }
+.activity-toolbar { display: flex; align-items: end; gap: 20px; flex-wrap: wrap; }
+.activity-toolbar .date-navigation, .activity-toolbar .filter-row { margin: 0; }
+.calendar-navigator > .calendar-jump { max-width: none; }
+.analytics-page .page-head { margin-bottom: 20px; }
+.analytics-page .panel { padding: 20px; }
+.analytics-page .panel-head { margin-bottom: 16px; }
+.analytics-page h2 small { font-size: 11px; font-weight: 400; color: var(--muted); }
+.analytics-page .filter-row { margin: 14px 0; gap: 10px; }
+.analytics-page label { font-size: 11px; }
+.analytics-page select, .analytics-page input { font-size: 12px; min-height: 36px; }
+.analytics-page input[type='checkbox'] { min-height: 0; width: 16px; height: 16px; accent-color: var(--accent); }
+.analytics-page .check { display: inline-flex; align-items: center; gap: 8px; flex-direction: row; }
+.analytics-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--section-gap); align-items: start; margin: 20px 0; }
+.analytics-grid > .wide { grid-column: 1/-1; }
+.analytics-grid > *, .activity-top > *, .activity-summary > * { min-width: 0; }
+.activity-top { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 20px; margin: 20px 0 28px; }
+.activity-summary .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.activity-summary .stat:nth-child(2) { border-right: 0; }
+.activity-summary .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+.activity-summary { display: grid; gap: 14px; min-width: 0; }
+.activity-summary .analytics-stats { margin: 0; }
+.analytics-stats { margin-bottom: 16px; }
+.analytics-stats .stat { padding: 18px; }
+.analytics-stats .stat-value { font-size: clamp(20px,2vw,29px); letter-spacing: -.6px; overflow-wrap: anywhere; }
+.analytics-stats .stat-label { margin-bottom: 9px; }
+.analytics-stats .stat-sub { line-height: 1.6; margin-top: 8px; }
+.scope-note { font-size: 11px; color: var(--muted); line-height: 1.7; margin: 12px 0; }
+.selected-range { font-variant-numeric: tabular-nums; }
+.segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); }
+.segmented button { background: transparent; border-color: transparent; min-height: 32px; padding: 6px 18px; }
+.segmented button.active { background: var(--surface); border-color: var(--line); color: var(--accent); font-weight: 600; }
+.date-navigation { margin-bottom: 12px; align-items: end; }
+.calendar-navigator .calendar button, .calendar-navigator .calendar .blank { min-height: 46px; padding: 6px; }
+.calendar-navigator .calendar .blank { background: transparent; border-color: var(--line); }
+.calendar-navigator .calendar button.today { box-shadow: none; font-weight: 700; }
+.calendar-navigator .calendar button.selected { box-shadow: inset 0 0 0 3px var(--ink); z-index: 1; }
+.calendar-navigator .calendar button.in-range { box-shadow: inset 0 -4px var(--ink); }
+.calendar-navigator .calendar button:focus-visible { outline-offset: -4px; z-index: 2; }
+.calendar-jump { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin: 0 0 14px; }
+.calendar-jump input { width: 155px; }
+.calendar-actions { margin-top: 14px; gap: 4px; }
+.calendar-actions button { padding: 6px; }
+.secondary-metrics { padding: 0 4px; }
+.compact-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; padding: 16px 0; }
+.compact-metrics strong { font-size: 17px; overflow-wrap: anywhere; }
+.activity-summary .horizontal-row { margin-bottom: 14px; }
+.activity-summary .horizontal-row:last-child { margin-bottom: 0; }
+.activity-summary .break-extra { max-height: 240px; }
+@media (min-width: 851px) {
+  .activity-top {
+    block-size: 615px;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .calendar-navigator {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  }
+  .calendar-navigator .calendar {
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .calendar-navigator .calendar button,
+  .calendar-navigator .calendar .blank {
+    min-height: 0;
+  }
+  .activity-summary {
+    align-content: start;
+    grid-auto-rows: max-content;
+    gap: 10px;
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+  .activity-summary .stat,
+  .analytics-page .activity-summary > .panel {
+    padding: 16px;
+  }
+}
+.subject-picker { position: relative; margin: 0; padding: 0; max-width: 100%; }
+.subject-picker > summary { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 9px 12px; font-size: 12px; min-height: 36px; max-width: 330px; overflow-wrap: anywhere; }
+.subject-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 15; width: 290px; max-width: calc(100vw - 48px); padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.subject-menu input[type='search'] { width: 100%; }
+.subject-menu > .row { margin: 10px 0; }
+.subject-options { max-height: 230px; overflow: auto; }
+.subject-options label { display: flex; flex-direction: row; align-items: center; gap: 9px; padding: 8px 2px; font-size: 12px; }
+.subject-options label[hidden] { display: none; }
+.subject-options span { min-width: 0; overflow-wrap: anywhere; }
+.day-detail { margin-top: 24px; }
+.day-detail .timeline-layout { grid-template-columns: minmax(0,1.65fr) minmax(230px,1fr); }
+.day-detail .timeline-scroll { max-height: 650px; }
+.day-detail .timeline-ledger { max-height: 650px; overflow: auto; }
+.day-detail > .help { margin: 12px 0; }
+.session-history { margin-top: 20px; }
+.history-day { border-top: 1px solid var(--line); padding: 12px 0; }
+.history-day .ledger-entry { margin: 6px 0; }
+.visualization-switch { margin-bottom: 18px; }
+.schedule-scroll { max-width: 100%; overflow: auto; padding: 2px 4px 16px 2px; }
+.week-schedule { display: grid; grid-template-columns: 55px repeat(var(--columns),minmax(76px,1fr)); gap: 0; min-width: 630px; }
+.week-schedule > button { border-bottom: 1px solid var(--line); border-radius: 0; }
+.week-axis,.week-column { height: 360px; position: relative; }
+.week-axis > span { position: absolute; font-size: 10px; color: var(--muted); transform: translateY(-50%); }
+.week-column { border-left: 1px solid var(--line); background: repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--time-step,8.333%) - 1px),var(--line) calc(var(--time-step,8.333%) - 1px),var(--line) var(--time-step,8.333%)); }
+.schedule-block { position: absolute; background: var(--subject); color: #fff; border: 1px solid var(--subject); border-radius: 3px; min-height: 5px; min-width: 5px; font-size: 9px; padding: 1px 3px; overflow: hidden; text-align: left; z-index: 2; }
+.schedule-block span { background: #0009; color: #fff; border-radius: 2px; padding: 1px 2px; }
+.week-column .schedule-block { left: 4px; right: 4px; }
+.schedule-block.break { background: repeating-linear-gradient(45deg,var(--soft),var(--soft) 4px,var(--line) 4px,var(--line) 6px); border-color: var(--muted); color: var(--ink); }
+.schedule-block.break span { color: var(--ink); background: var(--surface); }
+.schedule-block:hover,.schedule-block:focus-visible { z-index: 5; outline: 2px solid var(--ink); background: var(--subject); }
+.strips { min-width: 640px; }
+.strips > .strip-row:first-child { position: sticky; top: 0; z-index: 6; background: var(--surface); }
+.strip-row { display: grid; grid-template-columns: 94px minmax(0,1fr) 60px; align-items: center; gap: 8px; min-height: 30px; }
+.strip-row > button.small { min-height: 26px; padding: 3px 6px; }
+.analytics-page .panel.period-timeline {
+  display: flex;
+  flex-direction: column;
+  max-block-size: 830px;
+  padding: 14px;
+}
+.period-timeline > :not(.schedule-scroll) { flex-shrink: 0; }
+.period-timeline .panel-head,
+.period-timeline .visualization-switch { margin-bottom: 8px; }
+.period-timeline .schedule-scroll { min-block-size: 0; padding-bottom: 8px; }
+.period-timeline .legend { margin-top: 10px; }
+.strip-row > strong { font-size: 11px; text-align: right; }
+.strip-row.today > button { font-weight: 700; text-decoration: underline; }
+.strip-track { height: 20px; background: var(--soft); position: relative; border-radius: 3px; cursor: pointer; }
+.strip-track .schedule-block { top: 2px; bottom: 2px; min-height: 0; }
+.strip-track .schedule-block span { display: none; }
+.strip-axis { position: relative; height: 20px; margin-right: 18px; }
+.strip-axis > span { position: absolute; font-size: 10px; color: var(--muted); transform: translateX(-25%); }
+.schedule-pagination { margin-top: 12px; }
+.comparison-ranges { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.comparison-ranges > div {display: grid;gap: 7px;padding: 16px 20px;}
+.comparison-ranges > div + div { border-left: 1px solid var(--line); }
+.comparison-ranges strong { font-weight: 500; font-size: 17px; }
+.comparison-details { margin: 0 0 20px; }
+.progress-page > .panel { margin-bottom: 20px; }
+.goal-empty { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.goal-row { padding: 12px 0; }
+.goal-row .progress { margin: 10px 0; }
+.goal-day.unconfigured { opacity: .55; }
+.goal-day.incomplete { border-style: dashed; border-width: 2px; }
+.subject-goal { border-top: 1px solid var(--line); padding: 16px 0; }
+.weekly-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.weekly-goal > span { font-size: 12px; }
+.subject-comparison { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.subject-comparison:last-child { border: 0; }
+.paired-bar { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; margin: 10px 0; }
+.paired-bar .progress { height: 8px; }
+.consistency-weeks { max-height: 300px; overflow: auto; }
+.consistency-week { display: grid; grid-template-columns: 95px 1fr 56px; gap: 8px; align-items: center; margin: 9px 0; }
+.consistency-week > small { text-align: right; }
+.trend-data { max-height: 300px; overflow: auto; }
+.analytics-page details > summary { line-height: 1.6; }
+.analytics-page .horizontal-row { margin-top: 14px; }
+.analytics-page .panel > label { max-width: 230px; margin-bottom: 12px; }
+.analytics-page .calendar-navigator > .calendar-jump { max-width: none; }
+.analytics-page .activity-toolbar .filter-row, .analytics-page .activity-toolbar .date-navigation { margin: 0; }
+.nav button { padding-inline: 14px; }
+@media(min-width:1500px) { #main:has(.analytics-page), .header-inner { max-width: 1500px; } }
+@media(max-width:850px) { .activity-top { grid-template-columns: 1fr; } .calendar-navigator { max-width: 480px; width: 100%; } .analytics-grid { grid-template-columns: 1fr; } .analytics-grid > .wide { grid-column: auto; } .day-detail .timeline-layout { grid-template-columns: minmax(0,1fr); } .day-detail .timeline-ledger { max-height: 380px; } }
+@media(max-width:760px) { .nav { gap: 0; } .nav button { padding: 10px 8px; font-size: 12px; } .analytics-page .panel { padding: 16px; } .analytics-page .stat { padding: 14px; } .comparison-ranges { grid-template-columns: 1fr; } .comparison-ranges > div + div { border-left: 0; border-top: 1px solid var(--line); } .analytics-page .filter-row > label { max-width: 100%; } .analytics-page .filter-row input { max-width: 100%; } }
+@media(max-width:400px) { .analytics-page .calendar button { padding: 4px; } .analytics-page .calendar button small { font-size: 8px; } .calendar-navigator .panel-head { gap: 5px; } .calendar-navigator h2 { font-size: 16px; } .calendar-navigator .panel-head .row { gap: 0; } .analytics-page .stat-value { font-size: 23px; } .analytics-page .filter-row > label, .analytics-page .filter-row > .subject-picker { width: 100%; } .analytics-page select { max-width: 100%; } }
+@media(prefers-reduced-motion:reduce) { .analytics-page *, .nav * { transition: none !important; animation: none !important; } }

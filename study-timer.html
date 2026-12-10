@@ -1,0 +1,1330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Timer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171F3A'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M32 20v12l8 5' fill='none' stroke='%235C4EE5' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='2.5' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --color-background-primary: #f7f4ee;
+      --color-background-secondary: #efe8dd;
+      --color-background-danger: #fdeceb;
+      --color-border-primary: rgba(56, 47, 33, 0.14);
+      --color-border-secondary: rgba(56, 47, 33, 0.18);
+      --color-border-tertiary: rgba(56, 47, 33, 0.12);
+      --color-text-primary: #1f1b16;
+      --color-text-secondary: #5e5449;
+      --color-text-tertiary: #8a7f72;
+      --color-text-danger: #b7322c;
+      --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--color-text-primary);
+      background:
+        radial-gradient(circle at top left, rgba(92, 78, 229, 0.08), transparent 28%),
+        radial-gradient(circle at right 20%, rgba(15, 110, 86, 0.08), transparent 24%),
+        linear-gradient(180deg, #fbf8f2 0%, #f5efe5 100%);
+    }
+
+    body[data-theme="dark"] {
+      --color-background-primary: #171513;
+      --color-background-secondary: #221f1c;
+      --color-background-danger: #3a1d1d;
+      --color-border-primary: rgba(255, 255, 255, 0.12);
+      --color-border-secondary: rgba(255, 255, 255, 0.16);
+      --color-border-tertiary: rgba(255, 255, 255, 0.1);
+      --color-text-primary: #f4efe7;
+      --color-text-secondary: #c8beb1;
+      --color-text-tertiary: #9a8f83;
+      --color-text-danger: #ff948f;
+      background:
+        radial-gradient(circle at top left, rgba(92, 78, 229, 0.18), transparent 28%),
+        radial-gradient(circle at right 20%, rgba(15, 110, 86, 0.14), transparent 24%),
+        linear-gradient(180deg, #12110f 0%, #1a1714 100%);
+    }
+    button, input, select { font: inherit; }
+    button { transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+    .app {
+      min-height: 100vh;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+      position: relative;
+    }
+    .hidden { display: none !important; }
+    .row { display: flex; gap: 8px; }
+    .pillbar { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--color-background-secondary); }
+    .pillbtn {
+      padding: 7px 14px; border-radius: 20px; font-size: 13px; cursor: pointer;
+      border: 0.5px solid var(--color-border-tertiary); background: transparent; color: var(--color-text-secondary);
+    }
+    .pillbtn.active { border: 1.5px solid #5C4EE5; background: #5C4EE514; color: #5C4EE5; font-weight: 500; }
+    .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: 16px; }
+    .section-title { font-size: 15px; font-weight: 500; margin: 0 0 1rem; }
+    .subtle { color: var(--color-text-tertiary); }
+    .overlay {
+      position: absolute; inset: 0; z-index: 100; background: rgba(0,0,0,0.35);
+      display: flex; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal { width: 100%; max-width: 380px; padding: 1.5rem; border-radius: 16px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); }
+    .field { width: 100%; margin-top: 4px; padding: 7px 10px; border-radius: 8px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-primary); font-size: 13px; box-sizing: border-box; }
+    .reason-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; margin-bottom: 0.85rem; }
+    .reason-btn { padding: 7px 14px; border-radius: 20px; font-size: 13px; border: 1px solid var(--color-border-tertiary); background: transparent; color: var(--color-text-secondary); }
+    .reason-btn.active { border: 1.5px solid var(--accent, #5C4EE5); background: var(--accent-bg, rgba(92,78,229,0.08)); color: var(--accent, #5C4EE5); font-weight: 500; }
+    .empty { text-align: center; padding: 2rem; color: var(--color-text-tertiary); font-size: 14px; }
+    .icon-badge {
+      width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 600; color: #fff;
+    }
+    .subject-card {
+      display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-radius: 12px;
+      border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); text-align: left;
+    }
+    .subject-card:hover { background: var(--color-background-secondary); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; gap: 12px; }
+    .title { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+    .muted-btn {
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; border: 0.5px solid var(--color-border-tertiary);
+      background: transparent; color: var(--color-text-secondary); display: inline-flex; align-items: center; gap: 5px;
+    }
+    .layout { display: flex; gap: 4px; margin-bottom: 1.25rem; }
+    .layout .tab-btn {
+      flex: 1; padding: 7px 0; border-radius: 8px; font-size: 13px; border: none; background: transparent; color: var(--color-text-secondary);
+    }
+    .layout .tab-btn.active { background: var(--color-background-primary); color: var(--color-text-primary); font-weight: 500; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+    .stat { background: var(--color-background-secondary); border-radius: 10px; padding: 1rem; text-align: center; }
+    .stat .k { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+    .stat .l { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+    .timeline-shell { display: flex; gap: 0; }
+    .axis { width: 58px; flex-shrink: 0; position: relative; }
+    .track { flex: 1; position: relative; }
+    .tick { position: absolute; right: 10px; font-size: 12px; color: var(--color-text-tertiary); white-space: nowrap; text-align: right; line-height: 1.2; }
+    .gridline { position: absolute; left: 0; right: 0; height: 0.5px; background: var(--color-border-tertiary); }
+    .gridline.major { background: var(--color-border-secondary); }
+    .nowline { position: absolute; left: 0; right: 0; z-index: 10; display: flex; align-items: center; gap: 4px; pointer-events: none; }
+    .nowdot { width: 7px; height: 7px; border-radius: 50%; background: #E24B4A; margin-left: -3px; }
+    .nowbar { flex: 1; height: 1.5px; background: #E24B4A; }
+    .nowtext { font-size: 9px; color: #E24B4A; font-weight: 500; padding-right: 2px; }
+    .block {
+      position: absolute; left: 6px; right: 0; border-radius: 0 8px 8px 0; padding: 4px 8px; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: flex-start; gap: 1px; box-sizing: border-box; transition: opacity 0.15s;
+    }
+    .block-actions {
+      position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 5;
+    }
+    .block:hover .block-actions,
+    .block:focus-within .block-actions {
+      opacity: 1; pointer-events: auto;
+    }
+    .block .top { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .block .name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .block .time { font-size: 13px; color: var(--color-text-tertiary); white-space: nowrap; }
+    .block .reason { font-size: 10px; color: var(--color-text-tertiary); font-style: italic; }
+    .delete-x {
+      position: relative; width: 18px; height: 18px; border-radius: 50%; border: none; background: transparent;
+      color: #E24B4A; display: flex; align-items: center; justify-content: center; padding: 0; font-size: 11px; cursor: pointer; z-index: 5;
+    }
+    .day-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 1rem; scrollbar-width: none; }
+    .day-scroll::-webkit-scrollbar { display: none; }
+    .day-chip {
+      flex-shrink: 0; padding: 6px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 0.5px solid var(--color-border-tertiary);
+      background: transparent; color: var(--color-text-secondary); white-space: nowrap;
+    }
+    .day-chip.active { border: 1.5px solid #5C4EE5; background: #5C4EE514; color: #5C4EE5; font-weight: 500; }
+    .tag { font-size: 12px; padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+    .tag.study { background: #5C4EE514; color: #5C4EE5; }
+    .tag.break { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+    .subject-list { display: flex; flex-direction: column; gap: 8px; }
+    .subject-row { display: flex; align-items: center; gap: 14px; }
+    .subject-row .meta { display: flex; flex-direction: column; }
+    .subject-row .name { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+    .subject-row .sub { font-size: 12px; color: var(--color-text-tertiary); margin-top: 1px; }
+    .manage-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 1rem; }
+    .subject-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 0.5px solid var(--color-border-tertiary); }
+    .small-input { flex: 1; padding: 4px 8px; border-radius: 6px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-primary); font-size: 13px; }
+    .small-action { font-size: 12px; padding: 4px 10px; border-radius: 6px; border: none; background: #5C4EE5; color: #fff; cursor: pointer; }
+    .ghost { font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 0.5px solid var(--color-border-tertiary); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+    .danger { color: var(--color-text-danger); }
+    .add-box { border: 0.5px solid var(--color-border-tertiary); border-radius: 10px; padding: 0.85rem; margin-bottom: 0.85rem; }
+    .color-dot { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; outline-offset: 2px; }
+    .icon-choice { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 0.5px solid var(--color-border-tertiary); }
+    .grid-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 5px; }
+    .progress { height: 6px; background: var(--color-background-secondary); border-radius: 3px; overflow: hidden; }
+    .progress > div { height: 100%; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const STORAGE_KEY = "studytimer_v2";
+    const DEFAULT_SUBJECTS = [
+      { id: "math", name: "Mathematics", icon: "∑", color: "#5C4EE5" },
+      { id: "physics", name: "Physics", icon: "⚛", color: "#0F6E56" },
+      { id: "chemistry", name: "Chemistry", icon: "⚗", color: "#993C1D" },
+      { id: "biology", name: "Biology", icon: "🌿", color: "#3B6D11" },
+      { id: "history", name: "History", icon: "📚", color: "#854F0B" },
+      { id: "english", name: "English", icon: "✎", color: "#993556" },
+      { id: "cs", name: "Computer Science", icon: "⌘", color: "#185FA5" },
+      { id: "economics", name: "Economics", icon: "¤", color: "#533AB7" },
+    ];
+    const SUBJECT_COLORS = ["#5C4EE5", "#0F6E56", "#993C1D", "#3B6D11", "#854F0B", "#993556", "#185FA5", "#533AB7", "#A32D2D", "#185F6E"];
+    const SUBJECT_ICONS = ["∑", "⚛", "⚗", "🌿", "📚", "✎", "⌘", "¤", "▣", "✦", "♪", "◐", "⌂", "◌", "⊞"];
+    const BREAK_REASONS = ["Toilet", "Snack / Water", "Meals", "Rest", "Phone", "Distracted", "Other"];
+
+    const root = document.getElementById("root");
+    const state = {
+      data: loadData(),
+      theme: loadTheme(),
+      tab: "subjects",
+      mode: "idle",
+      activeSubject: null,
+      elapsed: 0,
+      startTime: null,
+      pendingReason: "",
+      customReason: "",
+      showSubjectManager: false,
+      showAddBreak: false,
+      showAddStudy: false,
+      selectedDay: logicalDayKey(Date.now()),
+      hoveredSession: null,
+      intervalId: null,
+      managerEditId: null,
+      managerEditName: "",
+      managerAddMode: false,
+      managerAddName: "",
+      managerAddColor: SUBJECT_COLORS[0],
+      managerAddIcon: SUBJECT_ICONS[0],
+      addBreakSubject: "",
+      addBreakStart: "",
+      addBreakEnd: "",
+      addBreakReason: "",
+      addBreakCustom: "",
+      addBreakError: "",
+      addStudySubject: "",
+      addStudyStart: "",
+      addStudyEnd: "",
+      addStudyError: "",
+      showEditSession: false,
+      editSessionKey: "",
+      editSubject: "",
+      editStart: "",
+      editEnd: "",
+      editReason: "",
+      editCustomReason: "",
+      editError: "",
+      insightsRange: "today",
+      insightsCustomStart: "",
+      insightsCustomEnd: "",
+      timelineFitToSessions: false,
+      insightsCalendarMonth: monthStartDayKey(logicalDayKey(Date.now())),
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { sessions: [], totalStudy: {}, totalBreak: {}, subjects: DEFAULT_SUBJECTS };
+        const parsed = JSON.parse(raw);
+        return normalizeData(parsed);
+      } catch {
+        return { sessions: [], totalStudy: {}, totalBreak: {}, subjects: DEFAULT_SUBJECTS };
+      }
+    }
+
+    function saveData(data) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+    }
+
+    function loadTheme() {
+      try {
+        const saved = localStorage.getItem("studytimer_theme");
+        if (saved === "dark" || saved === "light") return saved;
+      } catch {}
+      return matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function saveTheme(theme) {
+      try { localStorage.setItem("studytimer_theme", theme); } catch {}
+    }
+
+    function applyTheme() {
+      document.body.dataset.theme = state.theme;
+      saveTheme(state.theme);
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      render();
+    }
+
+    function logicalDayKey(ts) {
+      const d = new Date(ts);
+      if (d.getHours() < 5) {
+        const prev = new Date(d);
+        prev.setDate(prev.getDate() - 1);
+        return `${prev.getFullYear()}-${prev.getMonth()}-${prev.getDate()}`;
+      }
+      return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    }
+
+    function dayWindowStart(key) {
+      const [y, mo, d] = key.split("-").map(Number);
+      return new Date(y, mo, d, 5, 0, 0, 0).getTime();
+    }
+
+    function dayWindowEnd(key) {
+      const [y, mo, d] = key.split("-").map(Number);
+      return new Date(y, mo, d + 1, 5, 0, 0, 0).getTime();
+    }
+
+    // return per-day totals (dayKey follows logicalDayKey which uses 5am boundary)
+    function totalsForDay(dayKey) {
+      const studyTotals = {};
+      const breakTotals = {};
+      (state.data.sessions || []).forEach(s => {
+        if (logicalDayKey(s.start) !== dayKey) return;
+        if (s.type === "study") studyTotals[s.subject] = (studyTotals[s.subject] || 0) + s.duration;
+        if (s.type === "break") breakTotals[s.subject] = (breakTotals[s.subject] || 0) + s.duration;
+      });
+      return { studyTotals, breakTotals };
+    }
+
+    function addDaysToDayKey(dayKey, deltaDays) {
+      const [y, mo, d] = dayKey.split("-").map(Number);
+      const date = new Date(y, mo, d, 5, 0, 0, 0);
+      date.setDate(date.getDate() + deltaDays);
+      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    }
+
+    function addMonthsToDayKey(dayKey, deltaMonths) {
+      const [y, mo, d] = dayKey.split("-").map(Number);
+      const date = new Date(y, mo, d, 5, 0, 0, 0);
+      date.setMonth(date.getMonth() + deltaMonths);
+      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    }
+
+    function monthStartDayKey(dayKey) {
+      const [y, mo] = dayKey.split("-").map(Number);
+      return `${y}-${mo}-1`;
+    }
+
+    function monthLabel(dayKey) {
+      const [y, mo] = dayKey.split("-").map(Number);
+      return new Date(y, mo, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    }
+
+    function heatmapGreenColor(secs) {
+      if (!secs || secs <= 0) return "";
+      const ratio = Math.min(1, secs / (8 * 3600)); //8hours = max color
+      const start = { r: 7, g: 38, b: 1 };
+      const end = { r: 18, g: 200, b: 56 };
+      const r = Math.round(start.r + (end.r - start.r) * ratio);
+      const g = Math.round(start.g + (end.g - start.g) * ratio);
+      const b = Math.round(start.b + (end.b - start.b) * ratio);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function dayKeyToInputValue(dayKey) {
+      const [y, mo, d] = dayKey.split("-").map(Number);
+      return `${String(y).padStart(4, "0")}-${String(mo + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function inputValueToDayKey(value) {
+      if (!value) return "";
+      const date = new Date(`${value}T05:00:00`);
+      if (Number.isNaN(date.getTime())) return "";
+      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    }
+
+    function formatDayKeyLabel(dayKey) {
+      const [y, mo, d] = dayKey.split("-").map(Number);
+      return new Date(y, mo, d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    }
+
+    function buildInsightsRange(data, range, customStart, customEnd) {
+      const sessions = data.sessions || [];
+      const todayKey = logicalDayKey(Date.now());
+      let startKey = todayKey;
+      let endKey = todayKey;
+
+      if (range === "today") startKey = todayKey;
+      else if (range === "7d") startKey = addDaysToDayKey(todayKey, -6);
+      else if (range === "14d") startKey = addDaysToDayKey(todayKey, -13);
+      else if (range === "30d") startKey = addDaysToDayKey(todayKey, -29);
+      else if (range === "90d") startKey = addDaysToDayKey(todayKey, -89);
+      else if (range === "all") {
+        const earliest = sessions.reduce((acc, session) => {
+          const sessionKey = logicalDayKey(session.start);
+          if (!acc) return sessionKey;
+          return dayWindowStart(sessionKey) < dayWindowStart(acc) ? sessionKey : acc;
+        }, "");
+        startKey = earliest || todayKey;
+      } else if (range === "custom") {
+        startKey = customStart || todayKey;
+        endKey = customEnd || todayKey;
+      }
+
+      if (dayWindowStart(startKey) > dayWindowStart(endKey)) {
+        const swap = startKey;
+        startKey = endKey;
+        endKey = swap;
+      }
+
+      const bars = [];
+      for (let cursor = startKey; dayWindowStart(cursor) <= dayWindowStart(endKey); cursor = addDaysToDayKey(cursor, 1)) {
+        bars.push({ key: cursor, label: cursor === todayKey ? "Today" : formatDayKeyLabel(cursor), studySecs: 0, breakSecs: 0 });
+      }
+
+      const barLookup = new Map(bars.map(bar => [bar.key, bar]));
+      sessions.forEach(session => {
+        const sessionKey = logicalDayKey(session.start);
+        const bar = barLookup.get(sessionKey);
+        if (!bar) return;
+        if (session.type === "study") bar.studySecs += session.duration;
+        if (session.type === "break") bar.breakSecs += session.duration;
+      });
+
+      const studyTotals = {};
+      const breakTotals = {};
+      bars.forEach(bar => {
+        sessions.forEach(session => {
+          if (logicalDayKey(session.start) !== bar.key) return;
+          if (session.type === "study") studyTotals[session.subject] = (studyTotals[session.subject] || 0) + session.duration;
+          if (session.type === "break") breakTotals[session.subject] = (breakTotals[session.subject] || 0) + session.duration;
+        });
+      });
+
+      return { startKey, endKey, bars, studyTotals, breakTotals };
+    }
+
+    function parseTimeInput(str, dayKey) {
+      const [hh, mm] = str.split(":").map(Number);
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+      const [y, mo, d] = dayKey.split("-").map(Number);
+      return new Date(y, mo, hh < 5 ? d + 1 : d, hh, mm, 0, 0).getTime();
+    }
+
+    function fmt(secs) {
+      const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+      return h > 0 ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function fmtHuman(secs) {
+      const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60);
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      if (m > 0) return `${m}m`;
+      return `${secs}s`;
+    }
+
+    function fmtTime(ts) {
+      return new Date(ts).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+    }
+
+    function toTimeInput(ts) {
+      const d = new Date(ts);
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function subjectMeta(id) {
+      const subjects = state.data.subjects || DEFAULT_SUBJECTS;
+      return subjects.find(s => s.id === id) || { id, name: id, icon: "◌", color: "#888" };
+    }
+
+    function startStudy(subject) {
+      stopTimer();
+      state.activeSubject = subject;
+      state.mode = "studying";
+      state.startTime = Date.now();
+      state.elapsed = 0;
+      state.tab = "timer";
+      startTimer();
+      render();
+    }
+
+    function stopStudy() {
+      stopTimer();
+      const duration = Math.floor((Date.now() - state.startTime) / 1000);
+      state.data.sessions.push({ type: "study", subject: state.activeSubject.id, start: state.startTime, duration, _key: `s_${state.startTime}_${Math.random().toString(36).slice(2)}` });
+      saveData(state.data);
+      state.mode = "break";
+      state.startTime = Date.now();
+      state.elapsed = 0;
+      startTimer();
+      render();
+    }
+
+    function submitReason() {
+      const reason = state.pendingReason === "Other" ? (state.customReason || "Other") : state.pendingReason;
+      if (!reason) return;
+      stopTimer();
+      const duration = Math.floor((Date.now() - state.startTime) / 1000);
+      state.data.sessions.push({ type: "break", subject: state.activeSubject.id, start: state.startTime, duration, reason, _key: `b_${state.startTime}_${Math.random().toString(36).slice(2)}` });
+      saveData(state.data);
+      state.pendingReason = "";
+      state.customReason = "";
+      state.mode = "studying";
+      state.startTime = Date.now();
+      state.elapsed = 0;
+      startTimer();
+      render();
+    }
+
+    function goHome() {
+      stopTimer();
+      state.mode = "idle";
+      state.activeSubject = null;
+      state.elapsed = 0;
+      state.tab = "subjects";
+      render();
+    }
+
+    function handleAddBreak(session) {
+      state.data.sessions.push(session);
+      saveData(state.data);
+      state.showAddBreak = false;
+      render();
+    }
+
+    function handleAddStudy(session) {
+      state.data.sessions.push(session);
+      saveData(state.data);
+      state.showAddStudy = false;
+      render();
+    }
+
+    function exportData() {
+      const payload = JSON.stringify(state.data, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `study-timer-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state.data = normalizeData(JSON.parse(String(reader.result || "{}")));
+          saveData(state.data);
+          render();
+        } catch {
+          alert("That backup file could not be read.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function normalizeData(input) {
+      const data = input && typeof input === "object" ? input : {};
+      const subjects = Array.isArray(data.subjects) && data.subjects.length ? data.subjects : DEFAULT_SUBJECTS;
+      const sessions = Array.isArray(data.sessions)
+        ? data.sessions.map(s => ({
+            ...s,
+            _key: s._key || `${s.type || "session"}_${s.start || Date.now()}_${Math.random().toString(36).slice(2)}`,
+          }))
+        : [];
+      const totalStudy = data.totalStudy && typeof data.totalStudy === "object" ? data.totalStudy : {};
+      const totalBreak = data.totalBreak && typeof data.totalBreak === "object" ? data.totalBreak : {};
+      return { ...data, subjects, sessions, totalStudy, totalBreak };
+    }
+
+    function handleDeleteSession(session) {
+      const idx = state.data.sessions.findIndex(s => s._key === session._key);
+      if (idx === -1) return;
+      state.data.sessions.splice(idx, 1);
+      state.data.totalStudy = {};
+      state.data.totalBreak = {};
+      state.data.sessions.forEach(s => {
+        if (s.type === "study") state.data.totalStudy[s.subject] = (state.data.totalStudy[s.subject] || 0) + s.duration;
+        if (s.type === "break") state.data.totalBreak[s.subject] = (state.data.totalBreak[s.subject] || 0) + s.duration;
+      });
+      saveData(state.data);
+      render();
+    }
+
+    function openEditSession(session) {
+      state.editSessionKey = session._key;
+      state.editSubject = session.subject || (state.data.subjects?.[0]?.id || DEFAULT_SUBJECTS[0].id);
+      state.editStart = toTimeInput(session.start);
+      state.editEnd = toTimeInput(session.start + session.duration * 1000);
+      state.editReason = session.type === "break" ? (BREAK_REASONS.includes(session.reason) ? session.reason : "Other") : "";
+      state.editCustomReason = session.type === "break" && !BREAK_REASONS.includes(session.reason) ? session.reason || "" : "";
+      state.editError = "";
+      state.showEditSession = true;
+    }
+
+    function saveEditedSession() {
+      const session = state.data.sessions.find(s => s._key === state.editSessionKey);
+      if (!session) return;
+      const dayKey = logicalDayKey(session.start);
+      const start = parseTimeInput(state.editStart, dayKey);
+      const end = parseTimeInput(state.editEnd, dayKey);
+      if (!start || !end || end <= start) {
+        state.editError = "End time must be after start time.";
+        render();
+        return;
+      }
+      if (end - start > 4 * 3600000) {
+        state.editError = "Session longer than 4 hours?";
+        render();
+        return;
+      }
+      const duration = Math.round((end - start) / 1000);
+      const subject = state.editSubject || session.subject;
+      const updatedSession = { ...session, subject, start, duration };
+      if (session.type === "break") {
+        const reason = state.editReason === "Other" ? (state.editCustomReason || "Other") : state.editReason;
+        if (!reason) {
+          state.editError = "Pick a reason.";
+          render();
+          return;
+        }
+        updatedSession.reason = reason;
+      }
+      state.data.sessions = state.data.sessions.map(s => s._key === session._key ? updatedSession : s);
+      state.data.totalStudy = {};
+      state.data.totalBreak = {};
+      state.data.sessions.forEach(s => {
+        if (s.type === "study") state.data.totalStudy[s.subject] = (state.data.totalStudy[s.subject] || 0) + s.duration;
+        if (s.type === "break") state.data.totalBreak[s.subject] = (state.data.totalBreak[s.subject] || 0) + s.duration;
+      });
+      saveData(state.data);
+      state.showEditSession = false;
+      state.editSessionKey = "";
+      render();
+    }
+
+    function startTimer() {
+      stopTimer();
+      if ((state.mode === "studying" || state.mode === "break") && state.startTime) {
+        state.intervalId = setInterval(() => {
+          state.elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+          updateDynamic();
+        }, 500);
+      }
+    }
+
+    function stopTimer() {
+      if (state.intervalId) clearInterval(state.intervalId);
+      state.intervalId = null;
+    }
+
+    function updateDynamic() {
+      const elapsedEl = document.querySelector("[data-elapsed]");
+      if (elapsedEl) elapsedEl.textContent = fmt(state.elapsed);
+      const extra = document.querySelector("[data-current-total]");
+      if (extra && state.activeSubject) {
+        const dayKey = logicalDayKey(Date.now());
+        const todays = totalsForDay(dayKey);
+        const total = (todays.studyTotals[state.activeSubject.id] || 0) + state.elapsed;
+        extra.textContent = fmtHuman(total);
+      }
+      const breakElapsed = document.querySelector("[data-break-elapsed]");
+      if (breakElapsed) breakElapsed.textContent = fmt(state.elapsed);
+      const breakTotal = document.querySelector("[data-break-total]");
+      if (breakTotal && state.activeSubject) {
+        const dayKey = logicalDayKey(Date.now());
+        const todays = totalsForDay(dayKey);
+        const total = (todays.breakTotals[state.activeSubject.id] || 0) + state.elapsed;
+        breakTotal.textContent = fmtHuman(total);
+      }
+    }
+
+    function cardSummary() {
+      const dayKey = logicalDayKey(Date.now());
+      const totals = totalsForDay(dayKey);
+      const totalStudied = Object.values(totals.studyTotals || {}).reduce((a, b) => a + b, 0);
+      return `<div class="topbar"><div><div class="title">Study timer</div><div class="subtle" style="font-size:13px;margin-top:2px">${totalStudied > 0 ? `Today: ${fmtHuman(totalStudied)} studied` : "Pick a subject to begin"}</div></div><div class="row">${state.tab === "subjects" ? `<button class="muted-btn" data-action="open-manager">Manage</button>` : ""}<button class="muted-btn" data-action="toggle-theme">${state.theme === "dark" ? "Light mode" : "Dark mode"}</button></div></div>`;
+    }
+
+    function renderHome() {
+      const subjects = state.data.subjects || DEFAULT_SUBJECTS;
+      const dayKey = logicalDayKey(Date.now());
+      const todays = totalsForDay(dayKey);
+      const body = subjects.length
+        ? subjects.map(s => {
+            const studyTotal = todays.studyTotals?.[s.id] || 0;
+            const sessions = (state.data.sessions || []).filter(x => x.subject === s.id && x.type === "study" && logicalDayKey(x.start) === dayKey);
+            return `
+              <button class="subject-card" data-action="start-study" data-subject="${escapeAttr(JSON.stringify(s))}">
+                <div class="subject-row">
+                  <div class="icon-badge" style="background:${s.color}18; color:${s.color}">${escapeHtml(s.icon)}</div>
+                  <div class="meta">
+                    <div class="name">${escapeHtml(s.name)}</div>
+                    <div class="sub">${sessions.length > 0 ? `${sessions.length} session${sessions.length > 1 ? "s" : ""} · ${fmtHuman(studyTotal)}` : "No sessions yet"}</div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${studyTotal > 0 ? `<div style="font-size:16px;font-weight:500;color:${s.color}">${fmtHuman(studyTotal)}</div>` : ""}
+                  <div style="font-size:16px;color:var(--color-text-tertiary)">▶</div>
+                </div>
+              </button>`;
+          }).join("")
+        : `<div class="empty">No subjects yet. Click Manage to add some.</div>`;
+      return `<div class="subject-list">${body}</div>`;
+    }
+
+    function renderTimerView() {
+      const subject = state.activeSubject;
+      const dayKey = logicalDayKey(Date.now());
+      const todays = totalsForDay(dayKey);
+      const studyTotal = (todays.studyTotals?.[subject.id] || 0) + state.elapsed;
+      return `
+        <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;font-family:var(--font-sans)">
+          <div style="position:absolute;top:20px;left:20px;display:flex;gap:8px;align-items:center"><button class="muted-btn" data-action="go-home"><span>←</span> Home</button><button class="muted-btn" data-action="toggle-theme">${state.theme === "dark" ? "Light mode" : "Dark mode"}</button></div>
+          <div style="text-align:center">
+            <div style="display:inline-flex;align-items:center;gap:8px;margin-bottom:1rem;background:var(--color-background-secondary);padding:6px 16px;border-radius:20px">
+              <div class="icon-badge" style="width:22px;height:22px;font-size:14px;background:${subject.color};color:#fff">${escapeHtml(subject.icon)}</div>
+              <span style="font-size:13px;font-weight:500;color:var(--color-text-secondary)">${escapeHtml(subject.name)}</span>
+            </div>
+            <div data-elapsed style="font-size:clamp(64px, 16vw, 120px);font-weight:300;letter-spacing:-2px;color:var(--color-text-primary);font-variant-numeric:tabular-nums;line-height:1">${fmt(state.elapsed)}</div>
+            <div style="margin-top:1rem;font-size:14px;color:var(--color-text-tertiary)">Total for ${escapeHtml(subject.name)}: <span data-current-total style="color:var(--color-text-secondary);font-weight:500">${fmtHuman(studyTotal)}</span></div>
+            <button data-action="stop-study" style="margin-top:2rem;background:var(--color-background-danger);border:none;border-radius:12px;padding:14px 40px;font-size:16px;font-weight:500;cursor:pointer;color:var(--color-text-danger);display:inline-flex;align-items:center;gap:8px">■ Stop</button>
+          </div>
+        </div>`;
+    }
+
+    function renderBreakView() {
+      const subject = state.activeSubject;
+      const dayKey = logicalDayKey(Date.now());
+      const todays = totalsForDay(dayKey);
+      const breakTotal = (todays.breakTotals?.[subject.id] || 0) + state.elapsed;
+      const reasons = BREAK_REASONS.map(r => `<button class="reason-btn ${state.pendingReason === r ? "active" : ""}" style="--accent:${subject.color};--accent-bg:${subject.color}14" data-action="pick-reason" data-reason="${escapeAttr(r)}">${escapeHtml(r)}</button>`).join("");
+      return `
+        <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;font-family:var(--font-sans)">
+          <div style="position:absolute;top:20px;left:20px"><button class="muted-btn" data-action="toggle-theme">${state.theme === "dark" ? "Light mode" : "Dark mode"}</button></div>
+          <div style="text-align:center;margin-bottom:2rem">
+            <div style="display:inline-flex;align-items:center;gap:6px;background:var(--color-background-secondary);padding:5px 14px;border-radius:20px;margin-bottom:1rem">
+              <div style="font-size:15px;color:var(--color-text-secondary)">☕</div>
+              <span style="font-size:13px;color:var(--color-text-secondary);font-weight:500">Break time</span>
+            </div>
+            <div data-break-elapsed style="font-size:clamp(48px, 12vw, 96px);font-weight:300;letter-spacing:-2px;color:var(--color-text-secondary);font-variant-numeric:tabular-nums;line-height:1">${fmt(state.elapsed)}</div>
+            <div style="margin-top:0.75rem;font-size:13px;color:var(--color-text-tertiary)">Total break: <span data-break-total style="font-weight:500;color:var(--color-text-secondary)">${fmtHuman(breakTotal)}</span></div>
+            <div style="margin-top:0.35rem;font-size:13px;color:var(--color-text-tertiary)">Total study: <span data-study-total style="font-weight:500;color:var(--color-text-secondary)">${fmtHuman((todays.studyTotals?.[subject.id] || 0))}</span></div>
+          </div>
+          <div class="card" style="padding:1.5rem;width:100%;max-width:400px">
+            <div class="section-title">What's the reason for this break?</div>
+            <div class="reason-wrap">${reasons}</div>
+            ${state.pendingReason === "Other" ? `<input class="field" id="customReason" type="text" placeholder="Describe reason..." value="${escapeAttr(state.customReason)}">` : ""}
+            <button data-action="resume-study" ${state.pendingReason ? "" : "disabled"} style="width:100%;padding:12px;border-radius:10px;font-size:14px;font-weight:500;cursor:${state.pendingReason ? "pointer" : "not-allowed"};border:none;background:${state.pendingReason ? subject.color : "var(--color-background-secondary)"};color:${state.pendingReason ? "#fff" : "var(--color-text-tertiary)"}">Resume studying →</button>
+            <button data-action="end-session" style="width:100%;padding:10px;border-radius:10px;font-size:13px;cursor:pointer;border:none;background:none;color:var(--color-text-tertiary);margin-top:8px">End session</button>
+          </div>
+        </div>`;
+    }
+
+    function renderInsights() {
+      const subjects = state.data.subjects || DEFAULT_SUBJECTS;
+      const insights = buildInsightsRange(state.data, state.insightsRange, state.insightsCustomStart, state.insightsCustomEnd);
+      const calendarMonthKey = state.insightsCalendarMonth || monthStartDayKey(logicalDayKey(Date.now()));
+      const [calendarYear, calendarMonth] = calendarMonthKey.split("-").map(Number);
+      const monthStart = new Date(calendarYear, calendarMonth, 1);
+      const monthDays = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      const leadingBlanks = (monthStart.getDay() + 6) % 7;
+      const calendarCells = [];
+      for (let i = 0; i < leadingBlanks; i++) calendarCells.push(`<div style="min-height:64px;background:transparent"></div>`);
+      for (let day = 1; day <= monthDays; day++) {
+        const dayKey = `${calendarYear}-${calendarMonth}-${day}`;
+        const totals = totalsForDay(dayKey);
+        const studySecs = Object.values(totals.studyTotals || {}).reduce((a, b) => a + b, 0);
+        const isSelected = state.selectedDay === dayKey;
+        const isToday = logicalDayKey(Date.now()) === dayKey;
+        const heatmapColor = heatmapGreenColor(studySecs);
+        calendarCells.push(`
+          <button data-action="select-day" data-day="${escapeAttr(dayKey)}" style="min-height:64px;border-radius:0;padding:8px 6px;border:${isSelected ? "1.5px solid #5C4EE5" : (heatmapColor ? "0.5px solid rgba(11,79,31,0.18)" : "0.5px solid var(--color-border-secondary)")};background:${heatmapColor || "var(--color-background-primary)"};text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:6px;cursor:pointer">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+              <span style="font-size:13px;color:var(--color-text-primary);font-weight:${isToday ? 700 : 500}">${day}</span>
+              ${isToday ? `<span style="font-size:10px;padding:2px 6px;border-radius:999px;background:#5C4EE51A;color:#5C4EE5">Today</span>` : ""}
+            </div>
+            <div style="display:inline-block;width:fit-content;padding:2px 6px;border-radius:4px;background:${studySecs > 0 ? "rgba(128,128,128,0.22)" : "transparent"};font-size:11px;line-height:1.2;color:${studySecs > 0 ? (studySecs > 5 * 3600 ? "#fff" : "var(--color-text-primary)") : "var(--color-text-tertiary)"}">${studySecs > 0 ? escapeHtml(fmtHuman(studySecs)) : ""}</div>
+          </button>`);
+      }
+      const sumTotalAll = Object.values(insights.studyTotals || {}).reduce((a, b) => a + b, 0);
+      const sumBreakAll = Object.values(insights.breakTotals || {}).reduce((a, b) => a + b, 0);
+      const dayCount = Math.max((insights.bars || []).length, 1);
+      const avgStudy = Math.round(sumTotalAll / dayCount);
+      const avgBreak = Math.round(sumBreakAll / dayCount);
+      const breakReasonCounts = {};
+      (state.data.sessions || []).forEach(s => { if (s.type === "break" && s.reason) breakReasonCounts[s.reason] = (breakReasonCounts[s.reason] || 0) + 1; });
+      const topBreak = Object.entries(breakReasonCounts).sort((a, b) => b[1] - a[1])[0];
+      const maxDay = Math.max(...insights.bars.map(bar => bar.studySecs), 1);
+      const avgSession = (() => {
+        const startMs = dayWindowStart(insights.startKey);
+        const endMs = dayWindowEnd(insights.endKey);
+        const ss = (state.data.sessions || []).filter(s => s.type === "study" && s.start >= startMs && s.start < endMs);
+        if (!ss.length) return 0;
+        return Math.round(ss.reduce((a, s) => a + s.duration, 0) / ss.length);
+      })();
+      const subjectBreakdown = subjects.map(s => ({ ...s, secs: insights.studyTotals?.[s.id] || 0 })).filter(s => s.secs > 0).sort((a, b) => b.secs - a.secs);
+      const rangeLabel = state.insightsRange === "all"
+        ? "All time"
+        : state.insightsRange === "custom"
+          ? `${state.insightsCustomStart ? dayKeyToInputValue(state.insightsCustomStart) : ""} to ${state.insightsCustomEnd ? dayKeyToInputValue(state.insightsCustomEnd) : ""}`
+          : state.insightsRange === "today"
+            ? "Today"
+            : `Last ${state.insightsRange.replace("d", "")} days`;
+      return `
+        <div style="padding:1.5rem 0">
+          <div style="margin-bottom:1.25rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+              <div class="section-title" style="margin:0">${escapeHtml(monthLabel(calendarMonthKey))}</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button class="muted-btn" data-action="prev-insights-month">◀</button>
+                <button class="muted-btn" data-action="next-insights-month">▶</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-bottom:0;font-size:12px;color:var(--color-text-tertiary);text-align:center">
+              ${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d => `<div>${d}</div>`).join("")}
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;border-top:1px solid var(--color-border-secondary);border-left:1px solid var(--color-border-secondary)">${calendarCells.join("")}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="insightsRange" class="field" style="max-width:180px">
+                <option value="today" ${state.insightsRange === "today" ? "selected" : ""}>Today</option>
+                <option value="7d" ${state.insightsRange === "7d" ? "selected" : ""}>Last 7 days</option>
+                <option value="14d" ${state.insightsRange === "14d" ? "selected" : ""}>Last 14 days</option>
+                <option value="30d" ${state.insightsRange === "30d" ? "selected" : ""}>Last 30 days</option>
+                <option value="90d" ${state.insightsRange === "90d" ? "selected" : ""}>Last 90 days</option>
+                <option value="all" ${state.insightsRange === "all" ? "selected" : ""}>All time</option>
+                <option value="custom" ${state.insightsRange === "custom" ? "selected" : ""}>Custom range</option>
+              </select>
+              <div style="font-size:12px;color:var(--color-text-tertiary)">${escapeHtml(rangeLabel)}</div>
+            </div>
+            ${state.insightsRange === "custom" ? `
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <div style="flex:1;min-width:150px">
+                  <label style="font-size:12px;color:var(--color-text-secondary)">Start date</label>
+                  <input id="insightsCustomStart" class="field" type="date" value="${escapeAttr(state.insightsCustomStart ? dayKeyToInputValue(state.insightsCustomStart) : "")}">
+                </div>
+                <div style="flex:1;min-width:150px">
+                  <label style="font-size:12px;color:var(--color-text-secondary)">End date</label>
+                  <input id="insightsCustomEnd" class="field" type="date" value="${escapeAttr(state.insightsCustomEnd ? dayKeyToInputValue(state.insightsCustomEnd) : "")}">
+                </div>
+              </div>` : ""}
+          </div>
+          <div class="stat-grid">
+            ${[
+              { label: "Avg study", val: fmtHuman(avgStudy), icon: "◔" },
+              { label: "Avg break", val: fmtHuman(avgBreak), icon: "☕" },
+              { label: "Avg session", val: fmtHuman(avgSession), icon: "◎" },
+            ].map(c => `
+              <div class="stat">
+                <div style="font-size:20px;color:var(--color-text-secondary);margin-bottom:6px;display:block">${c.icon}</div>
+                <div class="k">${c.val}</div>
+                <div class="l">${c.label}</div>
+              </div>`).join("")}
+          </div>
+          <div style="margin-bottom:1.5rem">
+            <div class="section-title" style="font-size:13px;color:var(--color-text-secondary);margin-bottom:10px">Study by day</div>
+            <div style="display:flex;align-items:flex-end;gap:8px;overflow-x:auto;padding-bottom:4px">
+              ${insights.bars.map(bar => `
+                <div style="flex:0 0 44px;display:flex;flex-direction:column;align-items:center;gap:4px">
+                  <div style="font-size:10px;line-height:1.1;color:var(--color-text-secondary);min-height:24px;text-align:center">${bar.studySecs > 0 ? escapeHtml(fmtHuman(bar.studySecs)) : "0s"}</div>
+                  <div title="${escapeAttr(bar.label + ": " + fmtHuman(bar.studySecs))}" style="width:100%;background:${bar.studySecs > 0 ? "#5C4EE5" : "var(--color-background-secondary)"};border-radius:4px;height:${Math.max(4, (bar.studySecs / maxDay) * 64)}px;transition:height 0.4s"></div>
+                  <div style="font-size:10px;color:var(--color-text-tertiary);text-align:center">${escapeHtml(bar.label)}</div>
+                </div>`).join("")}
+            </div>
+          </div>
+          ${subjectBreakdown.length > 0 ? `
+            <div style="margin-bottom:1.5rem">
+              <div class="section-title" style="font-size:13px;color:var(--color-text-secondary);margin-bottom:10px">By subject</div>
+              ${subjectBreakdown.map(s => `
+                <div style="margin-bottom:8px">
+                  <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+                    <span style="color:var(--color-text-primary)">${escapeHtml(s.name)}</span>
+                    <span style="color:var(--color-text-secondary)">${fmtHuman(s.secs)}</span>
+                  </div>
+                  <div class="progress"><div style="width:${sumTotalAll > 0 ? (s.secs / sumTotalAll) * 100 : 0}%;background:${s.color}"></div></div>
+                </div>`).join("")}
+            </div>` : ""}
+          ${topBreak ? `<div class="card" style="padding:0.85rem 1rem;display:flex;align-items:center;gap:10px"><span style="font-size:18px;color:var(--color-text-secondary)">i</span><span style="font-size:13px;color:var(--color-text-secondary)">Most common break reason: <strong style="color:var(--color-text-primary)">${escapeHtml(topBreak[0])}</strong> (${topBreak[1]}x)</span></div>` : ""}
+          ${subjectBreakdown.length === 0 ? `<div class="empty">No sessions yet. Start studying!</div>` : ""}
+        </div>`;
+    }
+
+    function renderTimeline() {
+      const subjects = state.data.subjects || DEFAULT_SUBJECTS;
+      const now = Date.now();
+      const todayKey = logicalDayKey(now);
+      const daySet = new Set([todayKey]);
+      (state.data.sessions || []).forEach(s => daySet.add(logicalDayKey(s.start)));
+      const days = Array.from(daySet).sort().reverse();
+      const daySessions = (state.data.sessions || []).filter(s => logicalDayKey(s.start) === state.selectedDay).sort((a, b) => a.start - b.start);
+      // determine timeline window: either the full day window or fit to first/last session
+      let winStart = dayWindowStart(state.selectedDay);
+      let winEnd = dayWindowEnd(state.selectedDay);
+      if (state.timelineFitToSessions && daySessions.length > 0) {
+        const first = daySessions[0].start;
+        const last = daySessions.reduce((acc, s) => Math.max(acc, s.start + s.duration * 1000), 0);
+        // clamp to reasonable values; if last is 0 fallback to day window
+        if (first && last) {
+          winStart = first;
+          winEnd = last;
+        }
+      }
+      let winDur = winEnd - winStart;
+      if (!winDur || winDur <= 0) winDur = 3600000; // fallback 1 hour
+      const ticks = [];
+      for (let t = winStart; t <= winEnd; t += 3600000) {
+        ticks.push({ pct: ((t - winStart) / winDur) * 100, label: new Date(t).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }) });
+      }
+      const nowPct = state.selectedDay === todayKey ? Math.min(100, Math.max(0, ((now - winStart) / winDur) * 100)) : null;
+      const studySecs = daySessions.filter(s => s.type === "study").reduce((a, s) => a + s.duration, 0);
+      const breakSecs = daySessions.filter(s => s.type === "break").reduce((a, s) => a + s.duration, 0);
+      const subjectsToday = [...new Set(daySessions.filter(s => s.type === "study").map(s => s.subject))];
+      const trackHeight = (winDur / 60000) * 2;
+      return `
+        <div style="padding:1rem 0;position:relative">
+          ${state.showAddStudy ? renderAddStudyModal(state.selectedDay, subjects) : ""}
+          ${state.showAddBreak ? renderAddBreakModal(state.selectedDay, subjects) : ""}
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:1.25rem">
+            <div style="flex:1"></div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="muted-btn" data-action="prev-day">◀</button>
+              <input id="timelineCalendar" type="date" class="field" style="max-width:170px" value="${escapeAttr(state.selectedDay ? dayKeyToInputValue(state.selectedDay) : "")}">
+              <button class="muted-btn" data-action="next-day">▶</button>
+              <button class="muted-btn" data-action="toggle-fit-timeline">${state.timelineFitToSessions ? "Reset view" : "Fit to sessions"}</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:1.25rem">
+            ${daySessions.length > 0 ? `
+              <span class="tag study">◔ ${fmtHuman(studySecs)} studied</span>
+              ${breakSecs > 0 ? `<span class="tag break">☕ ${fmtHuman(breakSecs)} break</span>` : ""}
+              ${subjectsToday.map(sid => {
+                const sub = subjectMeta(sid);
+                return `<span class="tag" style="background:${sub.color}14;color:${sub.color}">${escapeHtml(sub.name)}</span>`;
+              }).join("")}
+            ` : ""}
+            <button class="muted-btn" style="margin-left:auto;flex-shrink:0;padding:5px 12px;border-radius:20px" data-action="open-add-break">＋ Add break</button>
+            <button class="muted-btn" style="flex-shrink:0;padding:5px 12px;border-radius:20px" data-action="open-add-study">＋ Add study</button>
+          </div>
+          <div class="timeline-shell">
+            <div class="axis" style="height:${trackHeight}px">
+              ${ticks.map(t => `<div class="tick" style="top:calc(${t.pct}% - 7px)">${escapeHtml(t.label)}</div>`).join("")}
+            </div>
+            <div class="track" style="height:${trackHeight}px">
+              ${ticks.map((t, i) => `<div class="gridline ${i % 3 === 0 ? "major" : ""}" style="top:${t.pct}%"></div>`).join("")}
+              ${nowPct !== null ? `<div class="nowline" style="top:${nowPct}%"><div class="nowdot"></div><div class="nowbar"></div><span class="nowtext">now</span></div>` : ""}
+              ${daySessions.map((s) => {
+                const topPct = ((s.start - winStart) / winDur) * 100;
+                const endMs = s.start + s.duration * 1000;
+                const rawH = ((endMs - s.start) / winDur) * 100;
+                const minH = (60000 / winDur) * 100;
+                const heightPct = Math.max(rawH, minH);
+                const sub = s.type === "study" ? subjectMeta(s.subject) : null;
+                const isBreak = s.type === "break";
+                const accentColor = isBreak ? "#888" : sub.color;
+                const bgColor = isBreak ? "var(--color-background-secondary)" : `${sub.color}16`;
+                const labelColor = isBreak ? "var(--color-text-secondary)" : sub.color;
+                const pixelH = (heightPct / 100) * trackHeight;
+                return `
+                  <div style="position:absolute;top:${topPct}%;left:0;right:0;height:${heightPct}%;">
+                    <div class="block" data-key="${escapeAttr(s._key)}" style="position:absolute;left:6px;right:0;top:0;bottom:0;background:${bgColor};border-left:3px solid ${accentColor};padding:${pixelH > 24 ? "5px 8px" : "2px 6px"};">
+                      <div class="block-actions">
+                        <button class="delete-x" data-action="delete-session" data-key="${escapeAttr(s._key)}">×</button>
+                        <button class="delete-x" style="background:#5C4EE522;color:#5C4EE5" data-action="edit-session" data-key="${escapeAttr(s._key)}">✎</button>
+                      </div>
+                      <div class="top" style="padding-right:28px">
+                        <div style="font-size:10px;color:${labelColor}">${isBreak ? "☕" : escapeHtml(sub.icon)}</div>
+                        <span class="name" style="color:${labelColor}">${escapeHtml(isBreak ? "Break" : sub.name)}</span>
+                        ${pixelH > 20 ? `<span style="font-size:10px;color:var(--color-text-tertiary);margin-left:auto;flex-shrink:0">${fmtHuman(s.duration)}</span>` : ""}
+                      </div>
+                      ${pixelH > 38 ? `<div class="time">${fmtTime(s.start)} → ${fmtTime(s.start + s.duration * 1000)}</div>` : ""}
+                      ${isBreak && s.reason && pixelH > 52 ? `<div class="reason">${escapeHtml(s.reason)}</div>` : ""}
+                    </div>
+                    ${(!isBreak && pixelH <= 28) ? `<button class="delete-x" data-action="delete-session" data-key="${escapeAttr(s._key)}" style="position:absolute;top:4px;right:8px;width:22px;height:22px;border-radius:6px;border:none;background:transparent;box-shadow:none;color:#E24B4A;cursor:pointer;z-index:6">×</button>` : ""}
+                  </div>`;
+              }).join("")}
+              ${daySessions.length === 0 ? `<div style="position:absolute;top:30%;left:0;right:0;text-align:center;color:var(--color-text-tertiary);font-size:13px">No sessions on this day.<br><span style="font-size:12px">Study or add a break above.</span></div>` : ""}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderAddBreakModal(dayKey, subjects) {
+      const now = Date.now();
+      if (!state.addBreakStart) state.addBreakStart = toTimeInput(now);
+      if (!state.addBreakEnd) state.addBreakEnd = toTimeInput(now + 15 * 60000);
+      if (!state.addBreakSubject) state.addBreakSubject = subjects[0]?.id || "";
+      return `
+        <div class="overlay" data-overlay="add-break">
+          <div class="modal">
+            <div class="section-title">Add break to timeline</div>
+            <label style="font-size:12px;color:var(--color-text-secondary)">Subject (linked to)</label>
+            <select class="field" id="addBreakSubject">${subjects.map(s => `<option value="${escapeAttr(s.id)}" ${state.addBreakSubject === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}</select>
+            <div class="row" style="gap:10px;margin-bottom:0.85rem;margin-top:0.85rem">
+              <div style="flex:1"><label style="font-size:12px;color:var(--color-text-secondary)">Start</label><input class="field" id="addBreakStart" type="time" value="${escapeAttr(state.addBreakStart)}"></div>
+              <div style="flex:1"><label style="font-size:12px;color:var(--color-text-secondary)">End</label><input class="field" id="addBreakEnd" type="time" value="${escapeAttr(state.addBreakEnd)}"></div>
+            </div>
+            <label style="font-size:12px;color:var(--color-text-secondary)">Reason</label>
+            <div class="reason-wrap">${BREAK_REASONS.map(r => `<button class="reason-btn ${state.addBreakReason === r ? "active" : ""}" style="--accent:#5C4EE5;--accent-bg:#5C4EE514" data-action="pick-add-break-reason" data-reason="${escapeAttr(r)}">${escapeHtml(r)}</button>`).join("")}</div>
+            ${state.addBreakReason === "Other" ? `<input class="field" id="addBreakCustom" type="text" placeholder="Describe..." value="${escapeAttr(state.addBreakCustom || "")}">` : ""}
+            ${state.addBreakError ? `<div style="font-size:12px;color:var(--color-text-danger);margin-bottom:8px">${escapeHtml(state.addBreakError)}</div>` : ""}
+            <div class="row">
+              <button class="ghost" style="flex:1;padding:10px;border-radius:10px;font-size:13px;background:transparent;color:var(--color-text-secondary)" data-action="close-add-break">Cancel</button>
+              <button class="small-action" style="flex:2;padding:10px;border-radius:10px;font-size:13px;background:#5C4EE5" data-action="save-add-break">Save break</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderAddStudyModal(dayKey, subjects) {
+      const now = Date.now();
+      if (!state.addStudyStart) state.addStudyStart = toTimeInput(now);
+      if (!state.addStudyEnd) state.addStudyEnd = toTimeInput(now + 45 * 60000);
+      if (!state.addStudySubject) state.addStudySubject = subjects[0]?.id || "";
+      return `
+        <div class="overlay" data-overlay="add-study">
+          <div class="modal">
+            <div class="section-title">Add study to timeline</div>
+            <label style="font-size:12px;color:var(--color-text-secondary)">Subject</label>
+            <select class="field" id="addStudySubject">${subjects.map(s => `<option value="${escapeAttr(s.id)}" ${state.addStudySubject === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}</select>
+            <div class="row" style="gap:10px;margin-bottom:0.85rem;margin-top:0.85rem">
+              <div style="flex:1"><label style="font-size:12px;color:var(--color-text-secondary)">Start</label><input class="field" id="addStudyStart" type="time" value="${escapeAttr(state.addStudyStart)}"></div>
+              <div style="flex:1"><label style="font-size:12px;color:var(--color-text-secondary)">End</label><input class="field" id="addStudyEnd" type="time" value="${escapeAttr(state.addStudyEnd)}"></div>
+            </div>
+            ${state.addStudyError ? `<div style="font-size:12px;color:var(--color-text-danger);margin-bottom:8px">${escapeHtml(state.addStudyError)}</div>` : ""}
+            <div class="row">
+              <button class="ghost" style="flex:1;padding:10px;border-radius:10px;font-size:13px;background:transparent;color:var(--color-text-secondary)" data-action="close-add-study">Cancel</button>
+              <button class="small-action" style="flex:2;padding:10px;border-radius:10px;font-size:13px;background:#5C4EE5" data-action="save-add-study">Save study</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderEditSessionModal() {
+      const session = state.data.sessions.find(s => s._key === state.editSessionKey);
+      if (!session) return "";
+      const subjects = state.data.subjects || DEFAULT_SUBJECTS;
+      return `
+        <div class="overlay" data-overlay="edit-session">
+          <div class="modal">
+            <div class="section-title">Edit timeline entry</div>
+            <label style="font-size:12px;color:var(--color-text-secondary)">Subject</label>
+            <select class="field" id="editSessionSubject">${subjects.map(s => `<option value="${escapeAttr(s.id)}" ${state.editSubject === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}</select>
+            <div class="row" style="gap:10px;margin-bottom:0.85rem;margin-top:0.85rem">
+              <div style="flex:1"><label style="font-size:12px;color:var(--color-text-secondary)">Start</label><input class="field" id="editSessionStart" type="time" value="${escapeAttr(state.editStart)}"></div>
+              <div style="flex:1"><label style="font-size:12px;color:var(--color-text-secondary)">End</label><input class="field" id="editSessionEnd" type="time" value="${escapeAttr(state.editEnd)}"></div>
+            </div>
+            ${session.type === "break" ? `
+              <label style="font-size:12px;color:var(--color-text-secondary)">Reason</label>
+              <div class="reason-wrap">${BREAK_REASONS.map(r => `<button class="reason-btn ${state.editReason === r ? "active" : ""}" style="--accent:#5C4EE5;--accent-bg:#5C4EE514" data-action="pick-edit-reason" data-reason="${escapeAttr(r)}">${escapeHtml(r)}</button>`).join("")}</div>
+              ${state.editReason === "Other" ? `<input class="field" id="editSessionCustomReason" type="text" placeholder="Describe..." value="${escapeAttr(state.editCustomReason)}">` : ""}
+            ` : `<div style="font-size:12px;color:var(--color-text-tertiary);margin-bottom:0.75rem">Study entries only need subject and time.</div>`}
+            ${state.editError ? `<div style="font-size:12px;color:var(--color-text-danger);margin-bottom:8px">${escapeHtml(state.editError)}</div>` : ""}
+            <div class="row">
+              <button class="ghost" style="flex:1;padding:10px;border-radius:10px;font-size:13px;background:transparent;color:var(--color-text-secondary)" data-action="close-edit-session">Cancel</button>
+              <button class="small-action" style="flex:2;padding:10px;border-radius:10px;font-size:13px;background:#5C4EE5" data-action="save-edit-session">Save changes</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderManager() {
+      const list = (state.data.subjects || DEFAULT_SUBJECTS).map(s => {
+        const editing = state.managerEditId === s.id;
+        return `
+          <div class="subject-item">
+            <div class="icon-badge" style="width:28px;height:28px;border-radius:7px;font-size:14px;background:${s.color}20;color:${s.color}">${escapeHtml(s.icon)}</div>
+            ${editing ? `
+              <input class="small-input" id="editName" value="${escapeAttr(state.managerEditName)}">
+              <button class="small-action" data-action="save-subject-edit" data-id="${escapeAttr(s.id)}">Save</button>
+              <button class="ghost" data-action="cancel-subject-edit">×</button>
+            ` : `
+              <span style="flex:1;font-size:13px;color:var(--color-text-primary)">${escapeHtml(s.name)}</span>
+              <button class="ghost" data-action="start-subject-edit" data-id="${escapeAttr(s.id)}">✎</button>
+              <button class="ghost danger" data-action="delete-subject" data-id="${escapeAttr(s.id)}">🗑</button>
+            `}
+          </div>`;
+      }).join("");
+      return `
+        <div class="overlay" data-overlay="subjects">
+          <div class="modal" style="max-width:420px">
+            <div class="section-title">Manage subjects</div>
+            <div class="manage-list">${list}</div>
+            ${state.managerAddMode ? `
+              <div class="add-box">
+                <input class="field" id="addSubjectName" placeholder="Subject name" value="${escapeAttr(state.managerAddName)}">
+                <div class="grid-label" style="margin-top:0.75rem">Color</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0.75rem">
+                  ${SUBJECT_COLORS.map(c => `<div class="color-dot" data-action="pick-subject-color" data-color="${escapeAttr(c)}" style="background:${c};outline:${state.managerAddColor === c ? `2px solid ${c}` : "none"}"></div>`).join("")}
+                </div>
+                <div class="grid-label">Icon</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:0.85rem">
+                  ${SUBJECT_ICONS.map(ic => `<div class="icon-choice" data-action="pick-subject-icon" data-icon="${escapeAttr(ic)}" style="background:${state.managerAddIcon === ic ? `${state.managerAddColor}25` : "var(--color-background-secondary)"};border:${state.managerAddIcon === ic ? `1.5px solid ${state.managerAddColor}` : "0.5px solid var(--color-border-tertiary)"};color:${state.managerAddIcon === ic ? state.managerAddColor : "var(--color-text-secondary)"}">${escapeHtml(ic)}</div>`).join("")}
+                </div>
+                <div class="row">
+                  <button class="ghost" style="flex:1;padding:8px;border-radius:8px;font-size:13px;background:transparent;color:var(--color-text-secondary)" data-action="cancel-add-subject">Cancel</button>
+                  <button class="small-action" style="flex:2;padding:8px;border-radius:8px;font-size:13px;background:${state.managerAddColor}" data-action="save-new-subject">Add subject</button>
+                </div>
+              </div>` : `
+              <button class="muted-btn" style="width:100%;padding:9px;border-radius:10px;font-size:13px;border:0.5px dashed var(--color-border-secondary);background:transparent;color:var(--color-text-secondary);margin-bottom:0.85rem;display:flex;align-items:center;justify-content:center;gap:6px" data-action="open-add-subject">＋ Add subject</button>`}
+            <div class="row">
+              <button class="ghost" style="flex:1;padding:10px;border-radius:10px;font-size:13px;background:transparent;color:var(--color-text-secondary)" data-action="close-manager">Cancel</button>
+              <button class="small-action" style="flex:2;padding:10px;border-radius:10px;font-size:13px;background:#5C4EE5" data-action="save-subjects">Save changes</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderTimelineTab() { return `<div>${renderTimeline()}</div>`; }
+    function renderInsightsTab() { return `<div>${renderInsights()}</div>`; }
+
+    function dayLabel(key, todayKey) {
+      if (key === todayKey) return "Today";
+      const [y, mo, d] = key.split("-").map(Number);
+      return new Date(y, mo, d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(value) { return escapeHtml(value).replace(/`/g, "&#96;"); }
+
+    function render() {
+      const subjects = state.data.subjects || DEFAULT_SUBJECTS;
+      const dayKey = logicalDayKey(Date.now());
+      const totals = totalsForDay(dayKey);
+      const totalStudied = Object.values(totals.studyTotals || {}).reduce((a, b) => a + b, 0);
+      const shell = state.mode === "studying" ? renderTimerView()
+        : state.mode === "break" ? renderBreakView()
+        : `
+          <div class="app">
+            <h2 class="sr-only">Study Timer — track study sessions with daily timeline</h2>
+            ${state.showSubjectManager ? renderManager() : ""}
+            <div class="topbar">
+              <div><div class="title">Study timer</div><div class="subtle" style="font-size:13px;margin-top:2px">${totalStudied > 0 ? `All time: ${fmtHuman(totalStudied)} studied` : "Pick a subject to begin"}</div></div>
+              ${state.tab === "subjects" ? `<button class="muted-btn" data-action="open-manager">Manage</button>` : ""}
+            </div>
+            <div class="pillbar layout">
+              <button class="tab-btn ${state.tab === "subjects" ? "active" : ""}" data-tab="subjects">Subjects</button>
+              <button class="tab-btn ${state.tab === "timeline" ? "active" : ""}" data-tab="timeline">Timeline</button>
+              <button class="tab-btn ${state.tab === "insights" ? "active" : ""}" data-tab="insights">Insights</button>
+            </div>
+            ${state.tab === "subjects" ? renderHome() : state.tab === "timeline" ? renderTimelineTab() : renderInsightsTab()}
+          </div>`;
+      root.innerHTML = shell;
+      bindEvents();
+      updateDynamic();
+    }
+
+    function bindEvents() {
+      root.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => { state.tab = btn.dataset.tab; render(); }));
+      root.querySelectorAll("[data-action='start-study']").forEach(btn => btn.addEventListener("click", () => startStudy(JSON.parse(btn.dataset.subject))));
+      root.querySelectorAll("[data-action='go-home']").forEach(btn => btn.addEventListener("click", goHome));
+      root.querySelectorAll("[data-action='stop-study']").forEach(btn => btn.addEventListener("click", stopStudy));
+      root.querySelectorAll("[data-action='pick-reason']").forEach(btn => btn.addEventListener("click", () => { state.pendingReason = btn.dataset.reason; render(); }));
+      root.querySelectorAll("[data-action='resume-study']").forEach(btn => btn.addEventListener("click", submitReason));
+      root.querySelectorAll("[data-action='end-session']").forEach(btn => btn.addEventListener("click", goHome));
+      root.querySelectorAll("[data-action='open-manager']").forEach(btn => btn.addEventListener("click", () => { state.showSubjectManager = true; render(); }));
+      root.querySelectorAll("[data-action='toggle-theme']").forEach(btn => btn.addEventListener("click", toggleTheme));
+      root.querySelectorAll("[data-action='export-data']").forEach(btn => btn.addEventListener("click", exportData));
+      root.querySelectorAll("[data-action='import-data']").forEach(btn => btn.addEventListener("click", () => document.getElementById("importFile")?.click()));
+      root.querySelectorAll("[data-action='close-manager']").forEach(btn => btn.addEventListener("click", () => { state.showSubjectManager = false; render(); }));
+      root.querySelectorAll("[data-action='open-add-subject']").forEach(btn => btn.addEventListener("click", () => { state.managerAddMode = true; render(); }));
+      root.querySelectorAll("[data-action='cancel-add-subject']").forEach(btn => btn.addEventListener("click", () => { state.managerAddMode = false; state.managerAddName = ""; render(); }));
+      root.querySelectorAll("[data-action='pick-subject-color']").forEach(btn => btn.addEventListener("click", () => { state.managerAddColor = btn.dataset.color; render(); }));
+      root.querySelectorAll("[data-action='pick-subject-icon']").forEach(btn => btn.addEventListener("click", () => { state.managerAddIcon = btn.dataset.icon; render(); }));
+      root.querySelectorAll("[data-action='save-new-subject']").forEach(btn => btn.addEventListener("click", () => {
+        const nameEl = document.getElementById("addSubjectName");
+        const name = (nameEl?.value || state.managerAddName || "").trim();
+        if (!name) return;
+        const id = `s_${Date.now()}`;
+        state.data.subjects = [...(state.data.subjects || DEFAULT_SUBJECTS), { id, name, color: state.managerAddColor, icon: state.managerAddIcon }];
+        state.managerAddMode = false;
+        state.managerAddName = "";
+        saveData(state.data);
+        render();
+      }));
+      root.querySelectorAll("[data-action='save-subjects']").forEach(btn => btn.addEventListener("click", () => { saveData(state.data); state.showSubjectManager = false; render(); }));
+      root.querySelectorAll("[data-action='start-subject-edit']").forEach(btn => btn.addEventListener("click", () => {
+        const subject = (state.data.subjects || DEFAULT_SUBJECTS).find(s => s.id === btn.dataset.id);
+        state.managerEditId = subject.id;
+        state.managerEditName = subject.name;
+        render();
+      }));
+      root.querySelectorAll("[data-action='save-subject-edit']").forEach(btn => btn.addEventListener("click", () => {
+        const input = document.getElementById("editName");
+        const name = (input?.value || state.managerEditName || "").trim();
+        if (!name) return;
+        state.data.subjects = (state.data.subjects || DEFAULT_SUBJECTS).map(s => s.id === btn.dataset.id ? { ...s, name } : s);
+        state.managerEditId = null;
+        state.managerEditName = "";
+        render();
+      }));
+      root.querySelectorAll("[data-action='cancel-subject-edit']").forEach(btn => btn.addEventListener("click", () => { state.managerEditId = null; state.managerEditName = ""; render(); }));
+      root.querySelectorAll("[data-action='delete-subject']").forEach(btn => btn.addEventListener("click", () => {
+        state.data.subjects = (state.data.subjects || DEFAULT_SUBJECTS).filter(s => s.id !== btn.dataset.id);
+        render();
+      }));
+      root.querySelectorAll("[data-action='select-day']").forEach(btn => btn.addEventListener("click", () => { state.selectedDay = btn.dataset.day; render(); }));
+      const timelineCalendar = document.getElementById("timelineCalendar");
+      if (timelineCalendar) timelineCalendar.addEventListener("change", e => { state.selectedDay = inputValueToDayKey(e.target.value); render(); });
+      root.querySelectorAll("[data-action='toggle-fit-timeline']").forEach(btn => btn.addEventListener("click", () => { state.timelineFitToSessions = !state.timelineFitToSessions; render(); }));
+      root.querySelectorAll("[data-action='prev-day']").forEach(btn => btn.addEventListener("click", () => { state.selectedDay = addDaysToDayKey(state.selectedDay, -1); render(); }));
+      root.querySelectorAll("[data-action='next-day']").forEach(btn => btn.addEventListener("click", () => { state.selectedDay = addDaysToDayKey(state.selectedDay, 1); render(); }));
+      root.querySelectorAll("[data-action='open-add-break']").forEach(btn => btn.addEventListener("click", () => { state.showAddBreak = true; state.addBreakReason = state.addBreakReason || ""; state.addBreakError = ""; render(); }));
+      root.querySelectorAll("[data-action='open-add-study']").forEach(btn => btn.addEventListener("click", () => { state.showAddStudy = true; state.addStudyError = ""; render(); }));
+      root.querySelectorAll("[data-action='close-add-break']").forEach(btn => btn.addEventListener("click", () => { state.showAddBreak = false; render(); }));
+      root.querySelectorAll("[data-action='close-add-study']").forEach(btn => btn.addEventListener("click", () => { state.showAddStudy = false; render(); }));
+      root.querySelectorAll("[data-action='pick-add-break-reason']").forEach(btn => btn.addEventListener("click", () => { state.addBreakReason = btn.dataset.reason; state.addBreakError = ""; render(); }));
+      root.querySelectorAll("[data-action='save-add-break']").forEach(btn => btn.addEventListener("click", () => {
+        const subject = document.getElementById("addBreakSubject")?.value || state.addBreakSubject || "";
+        const startStr = document.getElementById("addBreakStart")?.value || state.addBreakStart;
+        const endStr = document.getElementById("addBreakEnd")?.value || state.addBreakEnd;
+        const start = parseTimeInput(startStr, state.selectedDay);
+        const end = parseTimeInput(endStr, state.selectedDay);
+        if (!start || !end || end <= start) { state.addBreakError = "End time must be after start time."; render(); return; }
+        if (end - start > 4 * 3600000) { state.addBreakError = "Break longer than 4 hours?"; render(); return; }
+        const reason = state.addBreakReason === "Other" ? ((document.getElementById("addBreakCustom")?.value || state.addBreakCustom || "Other").trim() || "Other") : state.addBreakReason;
+        if (!reason) { state.addBreakError = "Pick a reason."; render(); return; }
+        handleAddBreak({ type: "break", subject, start, duration: Math.round((end - start) / 1000), reason, _key: `b_${start}_${Math.random().toString(36).slice(2)}` });
+        state.addBreakStart = state.addBreakEnd = state.addBreakReason = state.addBreakCustom = state.addBreakError = "";
+      }));
+      root.querySelectorAll("[data-action='save-add-study']").forEach(btn => btn.addEventListener("click", () => {
+        const subject = document.getElementById("addStudySubject")?.value || state.addStudySubject || "";
+        const startStr = document.getElementById("addStudyStart")?.value || state.addStudyStart;
+        const endStr = document.getElementById("addStudyEnd")?.value || state.addStudyEnd;
+        const start = parseTimeInput(startStr, state.selectedDay);
+        const end = parseTimeInput(endStr, state.selectedDay);
+        if (!start || !end || end <= start) { state.addStudyError = "End time must be after start time."; render(); return; }
+        if (end - start > 8 * 3600000) { state.addStudyError = "Study session longer than 8 hours?"; render(); return; }
+        handleAddStudy({ type: "study", subject, start, duration: Math.round((end - start) / 1000), _key: `s_${start}_${Math.random().toString(36).slice(2)}` });
+        state.addStudyStart = state.addStudyEnd = state.addStudyError = "";
+      }));
+      root.querySelectorAll("[data-action='edit-session']").forEach(btn => btn.addEventListener("click", () => {
+        const key = btn.dataset.key;
+        const session = state.data.sessions.find(s => s._key === key);
+        if (session) openEditSession(session);
+      }));
+      root.querySelectorAll("[data-action='delete-session']").forEach(btn => btn.addEventListener("click", () => {
+        const key = btn.dataset.key;
+        const session = state.data.sessions.find(s => s._key === key);
+        if (session) handleDeleteSession(session);
+      }));
+      root.querySelectorAll("[data-action='close-edit-session']").forEach(btn => btn.addEventListener("click", () => { state.showEditSession = false; state.editSessionKey = ""; render(); }));
+      root.querySelectorAll("[data-action='save-edit-session']").forEach(btn => btn.addEventListener("click", saveEditedSession));
+      root.querySelectorAll("[data-action='pick-edit-reason']").forEach(btn => btn.addEventListener("click", () => { state.editReason = btn.dataset.reason; state.editError = ""; render(); }));
+      const addBreakStart = document.getElementById("addBreakStart");
+      if (addBreakStart) addBreakStart.addEventListener("input", e => state.addBreakStart = e.target.value);
+      const addBreakEnd = document.getElementById("addBreakEnd");
+      if (addBreakEnd) addBreakEnd.addEventListener("input", e => state.addBreakEnd = e.target.value);
+      const addBreakSubject = document.getElementById("addBreakSubject");
+      if (addBreakSubject) addBreakSubject.addEventListener("change", e => state.addBreakSubject = e.target.value);
+      const addStudySubject = document.getElementById("addStudySubject");
+      if (addStudySubject) addStudySubject.addEventListener("change", e => state.addStudySubject = e.target.value);
+      const customReason = document.getElementById("customReason");
+      if (customReason) customReason.addEventListener("input", e => state.customReason = e.target.value);
+      const addBreakCustom = document.getElementById("addBreakCustom");
+      if (addBreakCustom) addBreakCustom.addEventListener("input", e => state.addBreakCustom = e.target.value);
+      const addStudyStart = document.getElementById("addStudyStart");
+      if (addStudyStart) addStudyStart.addEventListener("input", e => state.addStudyStart = e.target.value);
+      const addStudyEnd = document.getElementById("addStudyEnd");
+      if (addStudyEnd) addStudyEnd.addEventListener("input", e => state.addStudyEnd = e.target.value);
+      const editSessionSubject = document.getElementById("editSessionSubject");
+      if (editSessionSubject) editSessionSubject.addEventListener("change", e => state.editSubject = e.target.value);
+      const editSessionStart = document.getElementById("editSessionStart");
+      if (editSessionStart) editSessionStart.addEventListener("input", e => state.editStart = e.target.value);
+      const editSessionEnd = document.getElementById("editSessionEnd");
+      if (editSessionEnd) editSessionEnd.addEventListener("input", e => state.editEnd = e.target.value);
+      const editSessionCustomReason = document.getElementById("editSessionCustomReason");
+      if (editSessionCustomReason) editSessionCustomReason.addEventListener("input", e => state.editCustomReason = e.target.value);
+      const editName = document.getElementById("editName");
+      if (editName) editName.addEventListener("input", e => state.managerEditName = e.target.value);
+      const addSubjectName = document.getElementById("addSubjectName");
+      if (addSubjectName) addSubjectName.addEventListener("input", e => state.managerAddName = e.target.value);
+      const importFile = document.getElementById("importFile");
+      if (importFile) importFile.addEventListener("change", e => importData(e.target.files && e.target.files[0]));
+      const insightsRange = document.getElementById("insightsRange");
+      if (insightsRange) insightsRange.addEventListener("change", e => {
+        state.insightsRange = e.target.value;
+        if (state.insightsRange === "custom") {
+          const todayKey = logicalDayKey(Date.now());
+          if (!state.insightsCustomEnd) state.insightsCustomEnd = todayKey;
+          if (!state.insightsCustomStart) state.insightsCustomStart = addDaysToDayKey(todayKey, -6);
+        }
+        render();
+      });
+      root.querySelectorAll("[data-action='prev-insights-month']").forEach(btn => btn.addEventListener("click", () => { state.insightsCalendarMonth = addMonthsToDayKey(state.insightsCalendarMonth, -1); render(); }));
+      root.querySelectorAll("[data-action='next-insights-month']").forEach(btn => btn.addEventListener("click", () => { state.insightsCalendarMonth = addMonthsToDayKey(state.insightsCalendarMonth, 1); render(); }));
+      const insightsCustomStart = document.getElementById("insightsCustomStart");
+      if (insightsCustomStart) insightsCustomStart.addEventListener("input", e => { state.insightsCustomStart = inputValueToDayKey(e.target.value); render(); });
+      const insightsCustomEnd = document.getElementById("insightsCustomEnd");
+      if (insightsCustomEnd) insightsCustomEnd.addEventListener("input", e => { state.insightsCustomEnd = inputValueToDayKey(e.target.value); render(); });
+    }
+
+    function renderApp() {
+      const dayKey = logicalDayKey(Date.now());
+      const totals = totalsForDay(dayKey);
+      const body = state.mode === "studying" ? renderTimerView()
+        : state.mode === "break" ? renderBreakView()
+        : `
+          <div class="app">
+            <h2 class="sr-only">Study Timer — track study sessions with daily timeline</h2>
+            ${state.showSubjectManager ? renderManager() : ""}
+            ${state.showEditSession ? renderEditSessionModal() : ""}
+            <div class="topbar">
+              <div><div class="title">Study timer</div><div class="subtle" style="font-size:13px;margin-top:2px">${Object.values(totals.studyTotals || {}).reduce((a, b) => a + b, 0) > 0 ? `Today: ${fmtHuman(Object.values(totals.studyTotals || {}).reduce((a, b) => a + b, 0))} studied` : "Pick a subject to begin"}</div></div>
+              ${state.tab === "subjects" ? `
+                <div class="row">
+                  <button class="muted-btn" data-action="export-data">Export</button>
+                  <button class="muted-btn" data-action="import-data">Import</button>
+                  <button class="muted-btn" data-action="toggle-theme">${state.theme === "dark" ? "Light mode" : "Dark mode"}</button>
+                  <button class="muted-btn" data-action="open-manager">Manage</button>
+                </div>
+              ` : ""}
+            </div>
+            <div class="pillbar layout">
+              <button class="tab-btn ${state.tab === "subjects" ? "active" : ""}" data-tab="subjects">Subjects</button>
+              <button class="tab-btn ${state.tab === "timeline" ? "active" : ""}" data-tab="timeline">Timeline</button>
+              <button class="tab-btn ${state.tab === "insights" ? "active" : ""}" data-tab="insights">Insights</button>
+            </div>
+            ${state.tab === "subjects" ? renderHome() : state.tab === "timeline" ? renderTimelineTab() : renderInsightsTab()}
+            <input id="importFile" class="hidden" type="file" accept="application/json,.json" />
+          </div>`;
+      root.innerHTML = body;
+      bindEvents();
+      updateDynamic();
+    }
+
+    function render() { renderApp(); }
+
+    function run() {
+      applyTheme();
+      if (!state.data.sessions.every(s => s._key)) {
+        state.data.sessions = state.data.sessions.map(s => ({ ...s, _key: s._key || `${s.type}_${s.start}_${Math.random().toString(36).slice(2)}` }));
+        saveData(state.data);
+      }
+      render();
+    }
+
+    run();
+  </script>
+</body>
+</html>
