@@ -4,6 +4,12 @@ Open **index.html in Google Chrome**. The application runs directly from `file:/
 
 The original **study-timer.html** and **study-timer-backup-2026-12-08.json** are unchanged and remain available for recovery.
 
+## Install from GitHub Pages
+
+Open the HTTPS GitHub Pages site in Chrome while online. Use **Install Study Timer** from the desktop address bar or use **Add to Home screen → Install** from the Chrome menu on Android. Once the service worker finishes caching the app, you can reopen it offline. An installed app shares records and settings with the hosted site in the same Chrome profile. The `file://` copy uses its own browser storage.
+
+GitHub Pages publishes the static app from the repository root, including `manifest.webmanifest`, `sw.js`, `js/pwa.js`, and both PWA icons in `assets/icons/`. When releasing changes to app files listed in `sw.js`, update the precache list as needed and bump the cache version. Close open Study Timer windows and tabs to let a downloaded update activate.
+
 ## Migrate your existing history
 
 1. Open the original `study-timer.html` and export a fresh JSON backup. Save it somewhere safe.
