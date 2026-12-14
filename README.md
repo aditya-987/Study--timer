@@ -2,32 +2,11 @@
 
 Open **index.html in Google Chrome**. The application runs directly from `file://`; it needs no internet, server, installation, framework, Node, or build step. Keep `index.html`, `css`, `js`, and `assets` together. If double-clicking opens another browser, choose **Open with → Google Chrome**, or set Chrome as Windows' default for `.html` files.
 
-The original **study-timer.html** and **study-timer-backup-2026-12-08.json** are unchanged and remain available for recovery.
-
-## Install from GitHub Pages
-
-Open the HTTPS GitHub Pages site in Chrome while online. Use **Install Study Timer** from the desktop address bar or use **Add to Home screen → Install** from the Chrome menu on Android. Once the service worker finishes caching the app, you can reopen it offline. An installed app shares records and settings with the hosted site in the same Chrome profile. The `file://` copy uses its own browser storage.
-
-GitHub Pages publishes the static app from the repository root, including `manifest.webmanifest`, `sw.js`, `js/pwa.js`, and both PWA icons in `assets/icons/`. When releasing changes to app files listed in `sw.js`, update the precache list as needed and bump the cache version. Close open Study Timer windows and tabs to let a downloaded update activate.
-
-### Windows
+## Install on Windows from GitHub Pages
 
 Open the GitHub Pages site in Chrome and choose **⋮ → Cast, save, and share → Install page as app**. Right-click the running app on the Windows taskbar and choose **Pin to taskbar**. On supported browsers, launching Study Timer again focuses its existing window. Chrome controls the window size. The local Windows launcher explicitly maximizes the window.
 
 To move from the local shortcut, finish any active session and export a JSON backup from the local app. In the installed app, open **Settings → Data & storage → Import JSON**, review the preview, and choose **Merge**. Verify the totals before switching over. Later changes stay on the device and browser profile where you made them.
-
-## Migrate your existing history
-
-1. Open the original `study-timer.html` and export a fresh JSON backup. Save it somewhere safe.
-2. Open `index.html`. Choose **Settings → Data & storage → Import JSON**.
-3. Review the counts, duration totals, date range, duplicates, and overlaps. Choose **Merge** to retain existing new-app records, or explicitly confirm **Replace**. Replacement requests a download of the previous dataset first.
-4. For conflicts, keep existing edited records/subject metadata or explicitly use imported values. Overlaps can be preserved for manual correction or incoming overlapping entries can be skipped. No overlap is silently deleted.
-5. Verify counts and totals in **Data & storage**. Use **Activity → Period → All time** to inspect the migrated history, and click calendar dates to review individual days. Existing v3 users can simply reopen `index.html`; this redesign requires no data migration.
-6. Export a new JSON backup. Keep the original backup until you are satisfied with the migration.
-
-The supplied December 8 backup contains **675 sessions: 409 study and 266 break records; five subjects**. Its session records total **1,130,690 study seconds (314h 4m 50s)** and **1,039,043 break seconds (288h 37m 23s)**. It contains **five overlapping pairs**, which the import preview reports. Original records and session exports retain those intervals. Analytics counts overlapping time once, assigning it to the earliest-starting record (record ID breaks ties), before applying subject filters. Consequently analytics totals can be lower than the sum of original records. Review overlaps in Activity's Day editor. No record is altered by this accounting rule.
-
-Chrome may give different storage scopes to `study-timer.html`, `index.html`, another folder, or another profile. The new app never clears or overwrites `studytimer_v2`. If that key happens to be visible, it offers a migration preview instead of silently importing it.
 
 ## Daily use
 
