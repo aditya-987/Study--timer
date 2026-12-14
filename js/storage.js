@@ -53,11 +53,8 @@
         st.active = null;
       if (st.active)
         st.active = S.Sessions.normalizeActive(st.active, st.data.subjects);
-      const page = ({ timeline: 'activity', insights: 'patterns' })[st.settings.page] || st.settings.page;
-      st.page = ['overview', 'activity', 'patterns', 'progress'].includes(page)
-        ? page
-        : 'overview';
-      st.focus = Boolean(st.active);
+      st.page = 'overview';
+      st.focus = false;
     } catch (error) {
       st.blocked = true;
       st.error = `Stored data could not be read. It has not been overwritten. Export recovery data in Settings, then restore a valid JSON backup. ${error.message}`;
@@ -271,6 +268,19 @@
       }
     });
   }
+  function claimBreakReminder(active, dueMinutes) {
+    const key = 'studytimer_v3_break_alert';
+    try {
+      const current = read(K.active)?.value;
+      if (current?.id !== active.id || current.owner !== instance) return false;
+      const previous = read(key);
+      if (previous?.id === active.id && previous.dueMinutes >= dueMinutes) return false;
+      localStorage.setItem(key, JSON.stringify({ id: active.id, dueMinutes }));
+    } catch {
+      // The in-memory reminder set still prevents duplicates in this window.
+    }
+    return true;
+  }
   function usage() {
     let bytes = 0;
     try {
@@ -282,6 +292,7 @@
     return { bytes, ratio: bytes / (5 * 1024 * 1024) };
   }
   S.Storage = {
+    claimBreakReminder,
     K,
     instance,
     read,

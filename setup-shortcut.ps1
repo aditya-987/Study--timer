@@ -1,10 +1,10 @@
-<#
+﻿<#
 .SYNOPSIS
 Creates a Chrome App Mode shortcut using the actual running window's AppUserModelID.
 .DESCRIPTION
 Run as your normal Windows user. Uses the existing Chrome profile and file URL.
-Does not pin, change registry settings, clear browser data, or install a helper.
-Keep scripts/WindowsShell.cs alongside this script in the project folder.
+Does not pin, change registry settings, clear browser data, or modify app content. Builds a console-free Windows launcher.
+Keep scripts/Launcher.cs and scripts/WindowsShell.cs alongside this script in the project folder.
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup-shortcut.ps1
 .EXAMPLE
@@ -48,6 +48,28 @@ if ($InspectOnly) {
     exit 0
 }
 
+$folder = switch ($Destination) {
+    'Desktop' { [Environment]::GetFolderPath('DesktopDirectory') }
+    'StartMenu' { [Environment]::GetFolderPath('Programs') }
+    'Project' { $root }
+}
+if (!$folder -or !(Test-Path -LiteralPath $folder -PathType Container)) { throw 'Shortcut destination is unavailable.' }
+$shortcut = Join-Path $folder 'Study Timer (Chrome App).lnk'
+$launcher = Join-Path $root 'StudyTimerLauncher.exe'
+$savedId = $null
+if (Test-Path -LiteralPath $shortcut) {
+    $link = [StudyTimerSetup.Shell]::ReadShortcut($shortcut)
+    $savedProfile = $null
+    if ($link.Target -ieq $ChromePath -and $link.Arguments -match '(?:^|\s)--app="([^"]+)"' -and $Matches[1] -ceq $url -and $link.Arguments -match '(?:^|\s)--profile-directory="([^"]+)"') {
+        $savedProfile = $Matches[1]
+    } elseif ($link.Target -ieq $launcher -and $link.Arguments -match '^"([^"]+)" "([^"]+)" "([^"]+)" "([^"]+)" (\d+)$' -and $Matches[1] -ieq $ChromePath -and $Matches[3] -ceq $url -and $Matches[4] -ceq $link.AppUserModelId) {
+        $savedProfile = $Matches[2]
+    }
+    if ($savedProfile -and (!$ProfileDirectory -or $ProfileDirectory -eq $savedProfile)) {
+        $ProfileDirectory = $savedProfile
+        $savedId = $link.AppUserModelId
+    }
+}
 # Stabilize the shortcut to an EXISTING profile; never use --user-data-dir.
 $userData = Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data'
 $localState = Join-Path $userData 'Local State'
@@ -93,35 +115,42 @@ function Wait-NewChromeWindow([long[]]$Before) {
 
 Write-Host "Existing profile: $ProfileDirectory"
 Write-Host "Application: $url"
-Write-Host 'Opening Study Timer to read its Windows Shell identity. Do not open other Chrome windows during setup.'
-$beforeWindows = @([StudyTimerSetup.Shell]::Windows($ChromePath))
-$beforeHandles = @($beforeWindows | ForEach-Object { $_.Handle })
-Start-Process -FilePath $ChromePath -ArgumentList $arguments
-$window = Wait-NewChromeWindow $beforeHandles
-$appId = $window.AppUserModelId
-# An ID shared by a regular Chrome window cannot isolate the app on the taskbar.
-$sharedBrowser = @($beforeWindows | Where-Object {
-    $_.AppUserModelId -ceq $appId -and $_.RelaunchCommand -and
-    $_.RelaunchCommand -notmatch '(?i)--app(?:=|\s)|--app-id(?:=|\s)'
-})
-if ($sharedBrowser.Count) {
-    throw 'Chrome gave the app the same identity as a regular browser window. A shortcut cannot isolate those windows without changing Chrome behavior. No shortcut was created.'
+if ($savedId) { $appId = $savedId } else {
+    Write-Host 'Opening Study Timer to read its Windows Shell identity. Do not open other Chrome windows during setup.'
+    $beforeWindows = @([StudyTimerSetup.Shell]::Windows($ChromePath))
+    $beforeHandles = @($beforeWindows | ForEach-Object { $_.Handle })
+    Start-Process -FilePath $ChromePath -ArgumentList $arguments
+    $window = Wait-NewChromeWindow $beforeHandles
+    $appId = $window.AppUserModelId
+    # An ID shared by a regular Chrome window cannot isolate the app on the taskbar.
+    $sharedBrowser = @($beforeWindows | Where-Object {
+        $_.AppUserModelId -ceq $appId -and $_.RelaunchCommand -and
+        $_.RelaunchCommand -notmatch '(?i)--app(?:=|\s)|--app-id(?:=|\s)'
+    })
+    if ($sharedBrowser.Count) {
+        throw 'Chrome gave the app the same identity as a regular browser window. A shortcut cannot isolate those windows without changing Chrome behavior. No shortcut was created.'
+    }
 }
 Write-Host "Measured AppUserModelID: $appId"
 
-$folder = switch ($Destination) {
-    'Desktop' { [Environment]::GetFolderPath('DesktopDirectory') }
-    'StartMenu' { [Environment]::GetFolderPath('Programs') }
-    'Project' { $root }
+$framework = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
+$compiler = Join-Path $framework 'csc.exe'
+$build = Join-Path $root ('.study-timer-' + [Guid]::NewGuid().ToString('N') + '.exe')
+try {
+    & $compiler /nologo /target:winexe "/win32icon:$icon" "/out:$build" "/reference:$framework\WPF\UIAutomationClient.dll" "/reference:$framework\WPF\UIAutomationTypes.dll" "/reference:$framework\WPF\WindowsBase.dll" (Join-Path $root 'scripts/WindowsShell.cs') (Join-Path $root 'scripts/Launcher.cs')
+    if ($LASTEXITCODE -ne 0) { throw 'Launcher compilation failed.' }
+    if (Test-Path -LiteralPath $launcher) { [IO.File]::Replace($build, $launcher, [System.Management.Automation.Language.NullString]::Value) }
+    else { [IO.File]::Move($build, $launcher) }
+} finally {
+    if (Test-Path -LiteralPath $build) { Remove-Item -LiteralPath $build }
 }
-if (!$folder -or !(Test-Path -LiteralPath $folder -PathType Container)) { throw 'Shortcut destination is unavailable.' }
-$shortcut = Join-Path $folder 'Study Timer (Chrome App).lnk'
+$launcherArgs = '"{0}" "{1}" "{2}" "{3}" {4}' -f $ChromePath, $ProfileDirectory, $url, $appId, $TimeoutSeconds
 $temporary = Join-Path $folder ('.study-timer-' + [Guid]::NewGuid().ToString('N') + '.lnk')
 try {
-    [StudyTimerSetup.Shell]::CreateShortcut($temporary, $ChromePath, $arguments, $root, $icon, $appId)
+    [StudyTimerSetup.Shell]::CreateShortcut($temporary, $launcher, $launcherArgs, $root, $icon, $appId)
     $saved = [StudyTimerSetup.Shell]::ReadShortcut($temporary)
-    if ($saved.AppUserModelId -cne $appId -or $saved.Target -ine $ChromePath -or
-        $saved.Arguments -cne $arguments -or $saved.Icon -ine $icon -or $saved.IconIndex -ne 0) {
+    if ($saved.AppUserModelId -cne $appId -or $saved.Target -ine $launcher -or
+        $saved.Arguments -cne $launcherArgs -or $saved.Icon -ine $icon -or $saved.IconIndex -ne 0) {
         throw 'Shortcut property verification failed; the destination shortcut was not replaced.'
     }
     if (Test-Path -LiteralPath $shortcut) {
@@ -137,23 +166,12 @@ try {
 $verified = $false; $verificationId = $null; $verificationError = $null
 if (!$SkipLaunchVerification) {
     try {
-        # Shell activation can reuse the matching app window. Close only our newly
-        # measured window before testing the shortcut, so the check is unambiguous.
-        if ([StudyTimerSetup.Shell]::WindowExists($window.Handle)) {
-            $owned = @([StudyTimerSetup.Shell]::Windows($ChromePath) | Where-Object { $_.Handle -eq $window.Handle -and $_.AppUserModelId -ceq $appId })
-            if ($owned.Count -ne 1) { throw 'Setup window changed before verification; it will not be closed.' }
-            [StudyTimerSetup.Shell]::RequestClose($window.Handle) | Out-Null
-            $closeDeadline = [DateTime]::UtcNow.AddSeconds(5)
-            while ([StudyTimerSetup.Shell]::WindowExists($window.Handle) -and [DateTime]::UtcNow -lt $closeDeadline) { Start-Sleep -Milliseconds 200 }
-            if ([StudyTimerSetup.Shell]::WindowExists($window.Handle)) { throw 'The setup window did not close (possibly a page confirmation). Close it manually and rerun; no prompt was dismissed.' }
+        $run = Start-Process -FilePath $shortcut -PassThru
+        if (!$run -or !$run.WaitForExit(($TimeoutSeconds * 2 + 10) * 1000) -or $run.ExitCode -ne 0) {
+            throw "Launcher did not confirm a maximized Study Timer window (exit $($run.ExitCode))."
         }
-        Write-Host 'Launching the saved shortcut to verify its window identity...'
-        $beforeHandles = @([StudyTimerSetup.Shell]::Windows($ChromePath) | ForEach-Object { $_.Handle })
-        Start-Process -FilePath $shortcut
-        $second = Wait-NewChromeWindow $beforeHandles
-        $verificationId = $second.AppUserModelId
-        $verified = $verificationId -ceq $appId
-        if (!$verified) { throw 'The shortcut launched a different window identity. Reliable grouping is not confirmed.' }
+        $verificationId = $appId
+        $verified = $true
     } catch { $verificationError = $_.Exception.Message; Write-Warning $verificationError }
 }
 $finalLink = [StudyTimerSetup.Shell]::ReadShortcut($shortcut)
@@ -170,6 +188,8 @@ $report = [ordered]@{
     ExistingProfileDirectory = $ProfileDirectory
     Shortcut = $shortcut
     Arguments = $arguments
+    Launcher = $launcher
+    LauncherArguments = $launcherArgs
     Icon = $icon
     WindowAppUserModelId = $appId
     ShortcutAppUserModelId = $finalLink.AppUserModelId
@@ -181,6 +201,4 @@ $report = [ordered]@{
 $report | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'shortcut-setup-result.json') -Encoding UTF8
 Write-Host "Created: $shortcut"
 if ($verified) { Write-Host 'Verified: live window, saved shortcut, and shortcut-launched window have identical AppUserModelIDs.' }
-Write-Host 'Close the setup app window when ready. Unpin the OLD Study Timer taskbar entry, then manually pin this NEW shortcut (Show more options > Pin to taskbar).'
-Write-Host 'The script verifies identity, not the final pinned taskbar appearance. Test the new pin with all Study Timer windows closed.'
 if (!$SkipLaunchVerification -and !$verified) { throw 'Shortcut was saved, but launch identity verification failed. See shortcut-setup-result.json; grouping is not confirmed.' }

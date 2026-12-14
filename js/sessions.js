@@ -19,6 +19,8 @@
       else if (typeof d[key] === 'string' && typeof input[key] === 'string')
         d[key] = input[key];
     }
+    // Older settings stored zero as the default for the in-app break reminder.
+    if (d.breakReminder < 1) d.breakReminder = 60;
     for (const key of ['collapsed', 'insightSubjects', 'recentReasons'])
       if (Array.isArray(input[key]))
         d[key] = input[key].filter((x) => typeof x === 'string');

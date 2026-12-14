@@ -45,7 +45,12 @@
     const view = st.page + (st.page === 'activity' ? S.Filters.get('activity').mode : '') + st.focus;
     const disclosures = view === renderedView ? [...document.querySelectorAll('#main details')].map(el=>({label:el.dataset.disclosure || el.querySelector('summary')?.textContent,open:el.open})) : [];
     renderedView = view;
-    document.documentElement.dataset.theme = st.settings.theme;
+    const root = document.documentElement;
+    if (root.dataset.theme !== st.settings.theme) {
+      root.dataset.theme = st.settings.theme;
+      document.querySelector('meta[name="theme-color"]').content =
+        getComputedStyle(root).getPropertyValue('--bg').trim();
+    }
     header();
     alerts();
     document.getElementById('main').innerHTML =
@@ -69,7 +74,6 @@
     if (!['overview','activity','patterns','progress'].includes(page)) page='overview';
     st.focus = false;
     st.page = page;
-    S.Storage.prefs({ page });
     render();
     window.scrollTo(0, 0);
     document.getElementById('main').focus({preventScroll:true});
@@ -165,7 +169,10 @@
       });
       render();
     },
-    'add-session': () => S.Timeline.editor(),
+    'add-session': () => {
+      const activity = S.Filters.get('activity');
+      S.Timeline.editor('', {}, st.page === 'activity' && activity.mode === 'day' ? activity.day : '');
+    },
     'edit-session': (el) => S.Timeline.editor(el.dataset.id),
     'split-session': (el) => S.Timeline.splitDialog(el.dataset.id),
     'insert-break': (el) => S.Timeline.breakDialog(el.dataset.id),
@@ -186,7 +193,7 @@
       );
     },
     'gap-session': (el) =>
-      S.Timeline.editor('', { start: +el.dataset.start, end: +el.dataset.end }),
+      S.Timeline.editor('', { start: +el.dataset.start, end: +el.dataset.end }, S.Filters.get('activity').day),
     undo: () => S.Sessions.undo(),
     fit: () => {
       S.Filters.set('activity', { dayFit: !S.Filters.get('activity').dayFit });
@@ -314,6 +321,10 @@
   }
   async function init() {
     S.Storage.load();
+    const today = U.dayKey(Date.now());
+    const activity = S.Filters.get('activity');
+    if (activity.mode === 'period') activity.periodMemory = '';
+    Object.assign(activity, { mode: 'day', day: today, month: today.slice(0, 7) + '-01' });
     S.UI.init();
     S.Filters.init();
     bind();

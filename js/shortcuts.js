@@ -22,7 +22,7 @@
         return;
       }
       if (
-        event.target.closest('input,textarea,select,[contenteditable=true]') ||
+        event.target.closest('input,textarea,select,[contenteditable=true],.range-date-popup') ||
         document.getElementById('dialog').open
       )
         return;

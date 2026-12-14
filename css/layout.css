@@ -155,6 +155,65 @@
   gap: 10px;
   margin-bottom: 20px;
 }
+.subject-picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.subject-picker summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+.subject-picker details input {
+  margin-top: 6px;
+}
+.subject-icon-options {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.subject-icon-options label {
+  position: relative;
+  cursor: pointer;
+}
+.subject-icon-options input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  margin: 0;
+}
+.subject-icon-options span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+}
+.subject-icon-options .icon {
+  width: 23px;
+  height: 23px;
+}
+.subject-icon-options label:hover span {
+  background: var(--soft);
+}
+.subject-icon-options input:checked + span {
+  border-color: var(--subject);
+  background: color-mix(in srgb, var(--subject) 12%, var(--surface));
+}
+.subject-icon-options input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 365px) {
+  .subject-icon-options {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 .subject-card {
   display: flex;
   align-items: center;

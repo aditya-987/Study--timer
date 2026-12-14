@@ -68,7 +68,88 @@
     const control = `<select ${hideLabel ? `aria-label="${S.UI.e(label)}" ` : ''}data-context="${page}" data-field="${key}">${S.UI.options(items,c[key])}</select>`;
     return hideLabel ? control : `<label>${label}${control}</label>`;
   }
-  function date(label,key,c,page) { return `<label>${label}<input type="date" data-context="${page}" data-field="${key}" value="${S.UI.e(c[key])}" ${key.startsWith('previous')?'':'required'}></label>`; }
+  const rangeFields = { from: "to", to: "from", previousFrom: "previousTo", previousTo: "previousFrom" };
+  const dateText = (key) => new Date(U.dayStart(key)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  function date(label, key, c, page) {
+    const e = S.UI.e, value = c[key], optional = key.startsWith("previous");
+    const input = `<input type="date" data-context="${page}" data-field="${key}" value="${e(value)}" ${optional ? "" : "required"}>`;
+    if (!rangeFields[key]) return `<label>${label}${input}</label>`;
+    const id = `calendar-${page}-${key}`;
+    return `<div class="range-date" data-month-source="${e(value)}"><span id="${id}-label">${label}</span>
+      <button type="button" class="range-date-trigger" id="${id}-trigger" popovertarget="${id}" aria-labelledby="${id}-label ${id}-value">
+        <span class="range-date-icon" aria-hidden="true"></span><span id="${id}-value">${value ? dateText(value) : "Choose date"}</span><span aria-hidden="true" class="range-date-chevron">⌄</span>
+      </button><div class="range-date-popup" id="${id}" popover role="dialog" aria-labelledby="${id}-label" data-page="${page}" data-key="${key}">
+        <div class="range-date-month"></div><label class="range-date-entry">Enter date ${input}</label>
+      </div></div>`;
+  }
+  function drawMonth(popup, day) {
+    const view = popup.querySelector(".range-date-month");
+    const month = day.slice(0, 7) + "-01";
+    const selected = get(popup.dataset.page)[popup.dataset.key];
+    const partner = get(popup.dataset.page)[rangeFields[popup.dataset.key]];
+    const ends = selected && partner ? [selected, partner].sort() : [];
+    const today = U.dateKey(Date.now());
+    const first = U.weekStart(month);
+    const last = U.addDays(monthEnd(month), 6 - ((new Date(U.dayStart(monthEnd(month))).getDay() + 6) % 7));
+    const dates = [];
+    for (let key = first; key <= last; key = U.addDays(key, 1)) {
+      const classes = [key.slice(0, 7) !== month.slice(0, 7) && "outside",
+        key > ends[0] && key < ends[1] && "between",
+        key === partner && "other-end"].filter(Boolean).join(" ");
+      dates.push(`<button type="button" data-pick-day="${key}" class="${classes}" tabindex="${key === day ? 0 : -1}"
+        aria-label="${dateText(key)}" aria-pressed="${key === selected}" ${key === today ? 'aria-current="date"' : ""}>${Number(key.slice(-2))}</button>`);
+    }
+    popup.dataset.month = month;
+    view.innerHTML = `<div class="range-date-header"><button type="button" data-month-step="-1" aria-label="Previous month">‹</button>
+      <strong aria-live="polite">${new Date(U.dayStart(month)).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</strong>
+      <button type="button" data-month-step="1" aria-label="Next month">›</button></div>
+      <div class="range-date-grid">${weekdays.map(name => `<span aria-hidden="true">${name}</span>`).join("")}${dates.join("")}</div>`;
+  }
+  function positionCalendar(popup) {
+    const trigger = document.getElementById(popup.id + "-trigger").getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = popup;
+    const below = trigger.bottom + 6;
+    const top = below + height <= window.innerHeight - 8 ? below : trigger.top - height - 6;
+    popup.style.left = Math.max(8, Math.min(trigger.left, window.innerWidth - width - 8)) + "px";
+    popup.style.top = Math.max(8, top) + "px";
+  }
+  function initCalendars() {
+    document.addEventListener("toggle", event => {
+      const popup = event.target;
+      if (!popup.matches?.(".range-date-popup") || event.newState !== "open") return;
+      drawMonth(popup, popup.parentElement.dataset.monthSource || U.dateKey(Date.now()));
+      positionCalendar(popup);
+      popup.querySelector('[data-pick-day][tabindex="0"]')?.focus({ preventScroll: true });
+    }, true);
+    const reposition = () => document.querySelectorAll(".range-date-popup:popover-open").forEach(positionCalendar);
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, { passive: true });
+    document.addEventListener("click", event => {
+      const button = event.target.closest(".range-date-month button");
+      if (!button) return;
+      const popup = button.closest(".range-date-popup");
+      if (button.dataset.monthStep) {
+        drawMonth(popup, monthShift(popup.dataset.month, Number(button.dataset.monthStep)));
+        popup.querySelector(`[data-month-step="${button.dataset.monthStep}"]`).focus();
+        positionCalendar(popup);
+      } else {
+        const { page, key } = popup.dataset;
+        set(page, { [key]: button.dataset.pickDay, offset: 0, historyOffset: 0 });
+        document.getElementById(popup.id + "-trigger")?.focus({ preventScroll: true });
+      }
+    });
+    document.addEventListener("keydown", event => {
+      const day = event.target.dataset.pickDay;
+      const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+      if (!day || delta === undefined) return;
+      event.preventDefault();
+      const popup = event.target.closest(".range-date-popup"), next = U.addDays(day, delta);
+      drawMonth(popup, next);
+      positionCalendar(popup);
+      popup.querySelector('[data-pick-day][tabindex="0"]').focus({ preventScroll: true });
+    });
+  }
   function subjects(page) {
     const c = get(page), e = S.UI.e;
     const label = c.none ? 'No subjects' : !c.subjects.length ? 'All subjects' : c.subjects.length <= 2 ? c.subjects.map(id=>S.subject(id).name).join(' + ') : `${c.subjects.length} subjects selected`;
@@ -85,6 +166,7 @@
     return `<p class="scope-note">${c.none || c.subjects.length || c.group ? 'Study and recorded breaks follow the selected subjects and group. Only breaks associated with those subjects are included. Untracked gaps and overall goals use all subjects.' : 'Focus ratio = study ÷ (study + recorded breaks). Untracked time is separate.'} Study days run from 5 AM to 5 AM.</p>`;
   }
   function init() {
+    initCalendars();
     let searchTimer;
     const refocus = (page, field, position) => {
       const input = document.querySelector(`[data-context="${page}"][data-field="${field}"]`);
@@ -117,7 +199,9 @@
         clearTimeout(searchTimer);
         if (el.type === 'date' && !el.validity.valid) return;
         set(page,{ [el.dataset.field]: el.type === 'checkbox' ? el.checked : el.value, offset:0, historyOffset:0 });
-        refocus(page,el.dataset.field);
+        const trigger = el.closest(".range-date-popup");
+        if (trigger) document.getElementById(trigger.id + "-trigger")?.focus({ preventScroll: true });
+        else refocus(page,el.dataset.field);
       }
     });
     document.addEventListener('click', event=> {

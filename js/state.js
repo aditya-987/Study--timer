@@ -15,14 +15,16 @@
   };
   S.defaults = () => ({
     theme: 'light',
-    page: 'overview',
     mini: true,
     miniCollapsed: false,
     tabTitle: true,
     dailyTarget: 0,
     weeklyTarget: 0,
     sessionReminders: true,
-    breakReminder: 0,
+    timerNotification: false,
+    breakAlerts: true,
+    breakReminder: 60,
+    repeatBreakAlerts: false,
     longReminder: 0,
     sound: false,
     recoveryHours: 12,

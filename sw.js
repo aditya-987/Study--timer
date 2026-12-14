@@ -1,7 +1,7 @@
 const SCOPE = self.registration.scope;
 const CACHE_PREFIX = `study-timer:${SCOPE}:`;
 // Bump this version whenever a release changes any precached file.
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v7`;
 const INDEX_URL = new URL('./index.html', SCOPE).href;
 const SHELL_URLS = new Set([
   './index.html',

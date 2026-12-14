@@ -10,6 +10,12 @@ Open the HTTPS GitHub Pages site in Chrome while online. Use **Install Study Tim
 
 GitHub Pages publishes the static app from the repository root, including `manifest.webmanifest`, `sw.js`, `js/pwa.js`, and both PWA icons in `assets/icons/`. When releasing changes to app files listed in `sw.js`, update the precache list as needed and bump the cache version. Close open Study Timer windows and tabs to let a downloaded update activate.
 
+### Windows
+
+Open the GitHub Pages site in Chrome and choose **⋮ → Cast, save, and share → Install page as app**. Right-click the running app on the Windows taskbar and choose **Pin to taskbar**. On supported browsers, launching Study Timer again focuses its existing window. Chrome controls the window size. The local Windows launcher explicitly maximizes the window.
+
+To move from the local shortcut, finish any active session and export a JSON backup from the local app. In the installed app, open **Settings → Data & storage → Import JSON**, review the preview, and choose **Merge**. Verify the totals before switching over. Later changes stay on the device and browser profile where you made them.
+
 ## Migrate your existing history
 
 1. Open the original `study-timer.html` and export a fresh JSON backup. Save it somewhere safe.

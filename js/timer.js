@@ -79,6 +79,8 @@
   }
   function pause() {
     if (!st.active) return;
+    if (st.active.type === 'study' && st.settings.breakAlerts)
+      S.TimerNotification?.askForBreakPermission();
     return st.active.type === 'break' ? resume() : transition('break');
   }
   function transition(type) {
@@ -276,7 +278,7 @@
       a = st.active,
       sub = S.subject(a.subject),
       isBreak = a.type === 'break';
-    return `<div class="row between">${button('← Overview', 'nav', 'data-page="overview"', 'ghost')}<span class="pill live"><span class="dot"></span>${isBreak ? 'On a break' : 'Session in progress'}</span></div><section class="focus"><div class="subject-label"><span style="color:${sub.color}">${e(sub.icon)}</span>${e(isBreak ? `Break · ${sub.name}` : sub.name)}</div>${a.topic ? `<p class="topic">${e(a.topic)}</p>` : ''}<div class="stopwatch" data-live="elapsed">${U.clock((Date.now() - a.start) / 1000)}</div><p class="started">Started at ${U.time(a.start)} · ${U.dateLabel(U.dayKey(a.start))}</p><div class="focus-target" ${a.target && !isBreak ? '' : 'hidden'}>${progress(0, 1, 'data-target-progress')}<p class="help" data-live="target"></p></div><div class="live-stats"><div><small>Today · this subject</small><strong data-live="subject-study"></strong></div><div><small>Today · all study</small><strong data-live="study"></strong></div><div><small>Today · subject breaks</small><strong data-live="subject-break"></strong></div></div>${isBreak ? `<p class="help">What is this break for?</p><div class="row reasons">${[...new Set([...st.settings.recentReasons.filter((label) => !st.settings.reasons.some((r) => r.label === label && r.archived)), ...st.settings.reasons.filter((r) => !r.archived).map((r) => r.label)])].map((r) => button(e(r), 'reason', `data-reason="${e(r)}"`, a.reason === r ? 'active' : '')).join('')}${button('+ Custom reason', 'custom-reason')}</div><p class="help">Selected: ${e(a.reason)}</p>` : ''}<div class="row controls">${button(isBreak ? 'Resume studying' : 'Take a break', 'pause', '', 'primary')}${button('End & save session', 'end')}</div><div class="row secondary-controls">${button('Switch subject', 'choose', '', 'ghost')}${button(a.note || a.topic ? 'Edit details' : 'Add topic / note', 'active-details', '', 'ghost')}${button('Fullscreen', 'fullscreen', '', 'ghost')}</div>${a.note ? `<p class="help wrap-text">${e(a.note)}</p>` : ''}</section>`;
+    return `<div class="row between">${button('← Overview', 'nav', 'data-page="overview"', 'ghost')}<span class="pill live"><span class="dot"></span>${isBreak ? 'On a break' : 'Session in progress'}</span></div><section class="focus"><div class="subject-label"><span style="color:${sub.color}">${S.Subjects.icon(sub.icon)}</span>${e(isBreak ? `Break · ${sub.name}` : sub.name)}</div>${a.topic ? `<p class="topic">${e(a.topic)}</p>` : ''}<div class="stopwatch" data-live="elapsed">${U.clock((Date.now() - a.start) / 1000)}</div><p class="started">Started at ${U.time(a.start)} · ${U.dateLabel(U.dayKey(a.start))}</p><div class="focus-target" ${a.target && !isBreak ? '' : 'hidden'}>${progress(0, 1, 'data-target-progress')}<p class="help" data-live="target"></p></div><div class="live-stats"><div><small>Today · this subject</small><strong data-live="subject-study"></strong></div><div><small>Today · all study</small><strong data-live="study"></strong></div><div><small>Today · subject breaks</small><strong data-live="subject-break"></strong></div></div>${isBreak ? `<p class="help">What is this break for?</p><div class="row reasons">${[...new Set([...st.settings.recentReasons.filter((label) => !st.settings.reasons.some((r) => r.label === label && r.archived)), ...st.settings.reasons.filter((r) => !r.archived).map((r) => r.label)])].map((r) => button(e(r), 'reason', `data-reason="${e(r)}"`, a.reason === r ? 'active' : '')).join('')}${button('+ Custom reason', 'custom-reason')}</div><p class="help">Selected: ${e(a.reason)}</p>` : ''}<div class="row controls">${button(isBreak ? 'Resume studying' : 'Take a break', 'pause', '', 'primary')}${button('End & save session', 'end')}</div><div class="row secondary-controls">${button('Switch subject', 'choose', '', 'ghost')}${button(a.note || a.topic ? 'Edit details' : 'Add topic / note', 'active-details', '', 'ghost')}${button('Fullscreen', 'fullscreen', '', 'ghost')}</div>${a.note ? `<p class="help wrap-text">${e(a.note)}</p>` : ''}</section>`;
   }
   function mini() {
     const node = document.getElementById('mini'),
@@ -289,6 +291,7 @@
     node.innerHTML = `<div class="row"><span class="dot" style="color:${S.subject(a.subject).color}"></span><div class="grow mini-name">${e(a.type === 'break' ? 'Break · ' + S.subject(a.subject).name : S.subject(a.subject).name)}</div>${iconButton('chevron', st.settings.miniCollapsed ? 'Show controls' : 'Collapse timer', 'collapse-mini')}</div><div class="row between" style="margin-top:6px"><span class="mini-time" data-live="elapsed"></span>${button('Expand ↗', 'focus', '', 'small ghost')}</div>${st.settings.miniCollapsed ? '' : `<div class="mini-actions">${button(a.type === 'break' ? 'Resume' : 'Break', 'pause', '', 'primary')}${button('End', 'end')}${button('Switch', 'choose')}</div>`}`;
   }
   function tick() {
+    S.TimerNotification?.update();
     S.Activity?.tick();
     const a = st.active,
       now = Date.now(),
@@ -413,16 +416,27 @@
       document.title = `${U.clock(elapsed)} · ${a.type === 'break' ? 'Break' : S.subject(a.subject).name}`;
     else document.title = 'Study Timer';
     if (a.owner === S.Storage.instance) {
+      if (a.type === 'break' && st.settings.breakAlerts) {
+        const interval = st.settings.breakReminder;
+        const periods = Math.floor(elapsed / (interval * 60));
+        const period = st.settings.repeatBreakAlerts ? periods : Math.min(1, periods);
+        const dueMinutes = interval * period;
+        const reminder = `${a.id}:break:${dueMinutes}`;
+        if (period > 0 && !st.reminded.has(reminder)) {
+          st.reminded.add(reminder);
+          if (S.Storage.claimBreakReminder(a, dueMinutes)) {
+            const message = `You've been on break for ${U.duration(elapsed)}.`;
+            S.UI.toast(message);
+            beep();
+            S.TimerNotification?.showBreakReminder(a.id, message);
+          }
+        }
+      }
       const thresholds = [
         [
           'target',
           a.type === 'study' && st.settings.sessionReminders ? a.target : 0,
           'Session target reached. Keep going or take a break.',
-        ],
-        [
-          'break',
-          a.type === 'break' ? st.settings.breakReminder * 60 : 0,
-          'Your break reminder is due.',
         ],
         [
           'long',

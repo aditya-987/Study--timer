@@ -38,8 +38,21 @@
           .at(-1)?.weekly ?? t.weekly;
       return `<div class="stack">${field('Daily target · hours (0 = off)', 'daily', t.daily / 3600, 'number', 'min="0" max="24" step="0.25"')}${field('Weekly target · hours (0 = off)', 'weekly', t.weekly / 3600, 'number', 'min="0" max="168" step="0.25"')}<p class="help">Daily changes apply from today. Weekly changes apply from next Monday, so the current week keeps its original target. Historical targets are retained. Set subject targets using Edit subject.</p>${button('Manage subject targets', 'manage-subjects')}</div>`;
     }
-    if (section === 'timer')
-      return `${check('Session target reminders', 'sessionReminders', 'A reminder when your stopwatch reaches its optional target.')}${number('Break reminder · minutes', 'breakReminder', '0 disables the reminder.')}${number('Long study reminder · minutes', 'longReminder', '0 disables the reminder. Timers never pause automatically.')}${check('Notification sounds', 'sound', 'A quiet tone generated locally. Chrome may require a click before audio can play.')}${number('Review recovered sessions after · hours', 'recoveryHours', 'Longer sessions open a recovery editor. Short sessions resume from their timestamps.', 8760)}<p class="help" style="margin-top:16px">Refresh and browser closure do not stop time accumulation. Your machine may sleep or hibernate; elapsed time is calculated as current timestamp minus start timestamp.</p>${st.active ? button('Review active session', 'recover', '', 'small') : ''}`;
+    if (section === 'timer') {
+      const notification = S.TimerNotification
+        ? check(
+            'Show elapsed time in notifications',
+            'timerNotification',
+            'Updates silently every minute during study and breaks. Updates may pause when Chrome suspends the app.'
+          )
+        : '';
+      const breakOptions = [
+        check('Break reminders', 'breakAlerts', 'Get a reminder during each break. Allow Chrome notifications for alerts outside the app.'),
+        number('Remind after · minutes', 'breakReminder', 'Enter at least 1 minute.'),
+        check('Repeat during the break', 'repeatBreakAlerts', 'Repeat at the same interval. Leave off for one reminder per break.'),
+      ].join('');
+      return `${notification}${check('Session target reminders', 'sessionReminders', 'A reminder when your stopwatch reaches its optional target.')}${breakOptions}${number('Long study reminder · minutes', 'longReminder', '0 disables the reminder. Timers never pause automatically.')}${check('Notification sounds', 'sound', 'A quiet tone generated locally. Chrome may require a click before audio can play.')}${number('Review recovered sessions after · hours', 'recoveryHours', 'Longer sessions open a recovery editor. Short sessions resume from their timestamps.', 8760)}<p class="help" style="margin-top:16px">Refresh and browser closure do not stop time accumulation. Your machine may sleep or hibernate; elapsed time is calculated as current timestamp minus start timestamp.</p>${st.active ? button('Review active session', 'recover', '', 'small') : ''}`;
+    }
     if (section === 'timeline')
       return `<div class="stack"><label>Activity day display<select name="activityDetail">${options(
         [
@@ -103,6 +116,17 @@
               for (const k of ['mini', 'tabTitle']) patch[k] = f.has(k);
             }
             if (section === 'timer') {
+              patch.breakAlerts = f.has('breakAlerts');
+              patch.repeatBreakAlerts = f.has('repeatBreakAlerts');
+              if (+f.get('breakReminder') < 1)
+                throw Error('Enter a break reminder interval of at least 1 minute.');
+              if (S.TimerNotification) {
+                patch.timerNotification = f.has('timerNotification');
+                if (patch.timerNotification)
+                  await S.TimerNotification.requestPermission();
+                else if (patch.breakAlerts)
+                  S.TimerNotification.askForBreakPermission();
+              }
               for (const k of ['sessionReminders', 'sound'])
                 patch[k] = f.has(k);
               for (const k of [

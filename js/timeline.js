@@ -12,42 +12,55 @@
       group: st.timeline.group,
     };
   }
-  function editor(id = '', defaults = {}) {
+  function editor(id = '', defaults = {}, day = '') {
     if (st.active?.id === id) return S.Timer.edit();
     const { dialog, field, subjectOptions, options, topicFields, button, e } =
         S.UI,
+      date = day || st.day,
       r = st.data.sessions.find((x) => x.id === id) || {
         id: U.uid(),
         type: 'study',
         subject: st.settings.lastSubject || st.data.subjects[0]?.id,
-        start: U.dayStart(st.day) + 4 * 3600000,
-        end: U.dayStart(st.day) + 5 * 3600000,
+        start: U.dayStart(date) + 4 * 3600000,
+        end: U.dayStart(date) + 5 * 3600000,
         topic: '',
         note: '',
         reason: 'Other',
         ...defaults,
       };
+    const timeFields = day
+      ? field('Start time', 'start', U.localInput(r.start).slice(11), 'time', 'required step="0.001"') +
+        field('End time', 'end', U.localInput(r.end).slice(11), 'time', 'required step="0.001"')
+      : field('Start date & time', 'start', U.localInput(r.start), 'datetime-local', 'required step="0.001"') +
+        field('End date & time', 'end', U.localInput(r.end), 'datetime-local', 'required step="0.001"');
+    const toTimestamp = (value, isEnd = false) => {
+      if (!day) return new Date(value).getTime();
+      const closesStudyDay = isEnd && /^05:00(?::00(?:\.0+)?)?$/.test(value);
+      const nextDate = Number(value.slice(0, 2)) < 5 || closesStudyDay;
+      const calendarDay = nextDate ? U.addDays(day, 1) : day;
+      return new Date(calendarDay + 'T' + value).getTime();
+    };
     dialog(
       id ? 'Edit session' : 'Add past session',
-      `<div class="form-grid"><label>Session type<select name="type">${options(
+      `${day ? '<p class="session-day"><strong>' + e(U.dateLabel(day)) + '</strong> <span>' + e(day) + '</span></p>' : ''}<div class="form-grid"><label>Session type<select name="type">${options(
         [
           ['study', 'Study'],
           ['break', 'Break'],
         ],
         r.type
-      )}</select></label><label>Subject<select name="subject" required>${subjectOptions(r.subject)}</select></label>${field('Start date & time', 'start', U.localInput(r.start), 'datetime-local', 'required step="0.001"')}${field('End date & time', 'end', U.localInput(r.end), 'datetime-local', 'required step="0.001"')}<div class="full stack">${topicFields(r)}${field('Break reason (used for breaks)', 'reason', r.reason, 'text', 'list="break-reasons" maxlength="200"')}<datalist id="break-reasons">${st.settings.reasons
+      )}</select></label><label>Subject<select name="subject" required>${subjectOptions(r.subject)}</select></label>${timeFields}<div class="full stack">${topicFields(r)}${field('Break reason (used for breaks)', 'reason', r.reason, 'text', 'list="break-reasons" maxlength="200"')}<datalist id="break-reasons">${st.settings.reasons
         .filter((x) => !x.archived)
         .map((x) => `<option value="${e(x.label)}"></option>`)
         .join(
           ''
-        )}</datalist></div></div><p class="help" style="margin-top:12px">Use the actual calendar dates. Study days change at 5 AM; reports split duration automatically. Overlaps are rejected.</p>${id ? `<details><summary>Split, merge & other actions</summary><div class="row">${button('Split session', 'split-session', `data-id="${e(id)}"`)}${r.type === 'study' ? button('Insert forgotten break', 'insert-break', `data-id="${e(id)}"`) : ''}${button('Merge with next', 'merge-session', `data-id="${e(id)}"`)}${button('Duplicate at new time', 'duplicate-session', `data-id="${e(id)}"`)}${button('Delete session', 'delete-session', `data-id="${e(id)}"`, 'danger')}</div><p class="help">Change Session type above to convert between study and break. Save detail edits before using these actions.</p></details>` : ''}`,
+        )}</datalist></div></div><p class="help" style="margin-top:12px">${day ? 'Times before 5 AM fall on the next calendar date. An end time of 5 AM closes the study day.' : 'Use the actual calendar dates. Study days change at 5 AM and reports split duration automatically.'} Overlaps are rejected.</p>${id ? `<details><summary>Split, merge & other actions</summary><div class="row">${button('Split session', 'split-session', `data-id="${e(id)}"`)}${r.type === 'study' ? button('Insert forgotten break', 'insert-break', `data-id="${e(id)}"`) : ''}${button('Merge with next', 'merge-session', `data-id="${e(id)}"`)}${button('Duplicate at new time', 'duplicate-session', `data-id="${e(id)}"`)}${button('Delete session', 'delete-session', `data-id="${e(id)}"`, 'danger')}</div><p class="help">Change Session type above to convert between study and break. Save detail edits before using these actions.</p></details>` : ''}`,
       async (f) => {
         const updated = {
           ...r,
           type: f.get('type'),
           subject: f.get('subject'),
-          start: new Date(f.get('start')).getTime(),
-          end: new Date(f.get('end')).getTime(),
+          start: toTimestamp(f.get('start')),
+          end: toTimestamp(f.get('end'), true),
           topic: f.get('topic'),
           note: f.get('note'),
           reason: f.get('reason') || 'Other',
@@ -183,6 +196,7 @@
         track,
         block,
         record: r,
+        day: st.day,
         mode: event.target.dataset.resize || (r ? 'move' : 'create'),
         y: event.clientY,
         scroll: document.getElementById('timeline-scroll').scrollTop,
@@ -247,8 +261,11 @@
       if (!current.moved) return;
       suppressClick = true;
       setTimeout(() => (suppressClick = false), 100);
-      if (current.mode === 'create') editor('', current.proposed);
-      else await S.Sessions.save({ ...current.record, ...current.proposed });
+      if (current.mode === 'create') {
+        const { start, end } = current.proposed;
+        const withinDay = start >= U.dayStart(current.day) && end <= U.dayStart(U.addDays(current.day, 1));
+        editor('', current.proposed, withinDay ? current.day : '');
+      } else await S.Sessions.save({ ...current.record, ...current.proposed });
     });
     document.addEventListener('pointercancel', () => {
       drag?.track.querySelector('.drag-preview')?.remove();
